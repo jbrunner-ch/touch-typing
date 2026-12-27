@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { AnimatePresence } from 'framer-motion';
+import { AuthModal } from './components/AuthModal';
+import { Footer } from './components/Footer';
 import { LearningPath } from './components/LearningPath';
+import { LegalModal, type LegalPageId } from './components/LegalModal';
 import { Onboarding } from './components/Onboarding';
 import { SettingsModal } from './components/SettingsModal';
 import { TypingEngine, type LessonCompletionPayload } from './components/TypingEngine';
@@ -14,12 +17,18 @@ import type {
   UserPreferences,
 } from './types';
 import {
+  deleteProfileFromCloud,
   fetchProfileFromCloud,
   mergeLocalAndCloudState,
   saveProfileToCloud,
   subscribeToCloudProfile,
 } from './utils/cloudSync';
-import { auth, signInWithGoogle, signOutUser } from './utils/firebase';
+import {
+  auth,
+  deleteCurrentAuthUser,
+  isUserVerifiedForSync,
+  signOutUser,
+} from './utils/firebase';
 import {
   adaptPlanForLayout,
   createWeakKeyQuickDrill,
@@ -40,18 +49,21 @@ export function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
   const [activeLesson, setActiveLesson] = useState<LessonNode | null>(null);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
+  const [legalPage, setLegalPage] = useState<LegalPageId | null>(null);
 
-  // Optional Google Sign-In & cloud sync state (zero popups or login walls)
+  // Optional auth & cloud sync state (guest-first, zero automatic popups)
   const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authVersion, setAuthVersion] = useState<number>(0);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>('local');
-  const [authNotice, setAuthNotice] = useState<{
-    message: string;
-    standaloneUrl?: string;
-  } | null>(null);
 
   const stateRef = useRef<AppState>(state);
   const isApplyingRemoteRef = useRef<boolean>(false);
   const cloudReadyRef = useRef<boolean>(false);
+
+  const needsEmailVerification = Boolean(
+    authUser && !isUserVerifiedForSync(authUser)
+  );
 
   useEffect(() => {
     stateRef.current = state;
@@ -63,23 +75,21 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [state.onboardingCompleted, activeLesson?.id]);
 
-  // Attach Firestore auth & realtime sync ONLY when a user voluntarily signs in
+  // Attach Firestore sync ONLY when a user voluntarily signs in AND is verified
   useEffect(() => {
     let unsubSnapshot: (() => void) | null = null;
     let cancelled = false;
 
-    const unsubAuth = onAuthStateChanged(auth, async (user) => {
+    const connectCloudForUser = async (user: User) => {
       unsubSnapshot?.();
       unsubSnapshot = null;
       cloudReadyRef.current = false;
-      setAuthUser(user);
 
-      if (!user) {
+      if (!isUserVerifiedForSync(user)) {
         setSyncStatus('local');
         return;
       }
 
-      setAuthNotice(null);
       setSyncStatus('syncing');
 
       try {
@@ -112,10 +122,20 @@ export function App() {
           }
         );
       } catch {
-        if (!cancelled) {
-          setSyncStatus('error');
-        }
+        if (!cancelled) setSyncStatus('error');
       }
+    };
+
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      setAuthUser(user);
+      if (!user) {
+        unsubSnapshot?.();
+        unsubSnapshot = null;
+        cloudReadyRef.current = false;
+        setSyncStatus('local');
+        return;
+      }
+      void connectCloudForUser(user);
     });
 
     return () => {
@@ -123,11 +143,13 @@ export function App() {
       unsubSnapshot?.();
       unsubAuth();
     };
-  }, []);
+  }, [authVersion]);
 
-  // Debounced cloud write whenever local state changes while signed in
+  // Debounced cloud write whenever local state changes while signed in & verified
   useEffect(() => {
-    if (!authUser || !cloudReadyRef.current) return;
+    if (!authUser || !isUserVerifiedForSync(authUser) || !cloudReadyRef.current) {
+      return;
+    }
 
     if (isApplyingRemoteRef.current) {
       isApplyingRemoteRef.current = false;
@@ -145,23 +167,36 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [state, authUser]);
 
-  const handleSignIn = async () => {
-    setAuthNotice(null);
-    const outcome = await signInWithGoogle();
-    if (outcome.status === 'popup_fallback') {
-      setAuthNotice({
-        message: outcome.message,
-        standaloneUrl: outcome.standaloneUrl,
-      });
-    } else if (outcome.status === 'error') {
-      setAuthNotice({ message: outcome.message });
-    }
-  };
+  const handleOpenAuth = useCallback(() => {
+    setAuthModalOpen(true);
+  }, []);
+
+  const handleVerifiedRefresh = useCallback(() => {
+    setAuthVersion((v) => v + 1);
+  }, []);
 
   const handleSignOut = async () => {
-    setAuthNotice(null);
     await signOutUser();
     setSyncStatus('local');
+  };
+
+  const handleDeleteCloudAccount = async (): Promise<{ ok: boolean; message: string }> => {
+    if (!authUser) return { ok: false, message: 'No signed-in account found.' };
+    try {
+      if (isUserVerifiedForSync(authUser)) {
+        await deleteProfileFromCloud(authUser.uid);
+      }
+      const res = await deleteCurrentAuthUser();
+      if (res.ok) {
+        setSyncStatus('local');
+      }
+      return res;
+    } catch (err) {
+      return {
+        ok: false,
+        message: err instanceof Error ? err.message : 'Could not delete cloud account.',
+      };
+    }
   };
 
   const handleCompleteOnboarding = (profile: OnboardingProfile) => {
@@ -312,71 +347,112 @@ export function App() {
     setActiveLesson(null);
     const fresh = createDefaultState('CH');
     setState(fresh);
-    if (authUser) {
+    if (authUser && isUserVerifiedForSync(authUser)) {
       saveProfileToCloud(authUser.uid, fresh).catch(() => {});
     }
   };
 
+  const sharedModals = (
+    <>
+      <AnimatePresence>
+        {authModalOpen && (
+          <AuthModal
+            authUser={authUser}
+            needsEmailVerification={needsEmailVerification}
+            onVerifiedRefresh={handleVerifiedRefresh}
+            onOpenLegalPrivacy={() => {
+              setAuthModalOpen(false);
+              setLegalPage('privacy');
+            }}
+            onClose={() => setAuthModalOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {legalPage && (
+          <LegalModal
+            activePage={legalPage}
+            onSelectPage={setLegalPage}
+            onClose={() => setLegalPage(null)}
+          />
+        )}
+      </AnimatePresence>
+    </>
+  );
+
   // View 1: Onboarding Quiz (Guest-first, optional Sign-In button in header)
   if (!state.onboardingCompleted || state.plan.length === 0) {
     return (
-      <Onboarding
-        initialLayout={state.layout}
-        soundEnabled={state.preferences.soundEnabled}
-        authUser={authUser}
-        authNotice={authNotice}
-        onSignIn={handleSignIn}
-        onComplete={handleCompleteOnboarding}
-      />
+      <div className="min-h-screen flex flex-col bg-[#1C1B18]">
+        <div className="flex-1">
+          <Onboarding
+            initialLayout={state.layout}
+            soundEnabled={state.preferences.soundEnabled}
+            authUser={authUser}
+            onSignIn={handleOpenAuth}
+            onComplete={handleCompleteOnboarding}
+          />
+        </div>
+        <Footer onOpenLegal={setLegalPage} compact />
+        {sharedModals}
+      </div>
     );
   }
 
   // View 2: Interactive Typing Engine
   if (activeLesson) {
     return (
-      <TypingEngine
-        key={activeLesson.id}
-        lesson={activeLesson}
-        layout={state.layout}
-        preferences={state.preferences}
-        hasNextLesson={Boolean(nextLessonAfterActive)}
-        onUpdatePreferences={handleUpdatePreferences}
-        onCompleteLesson={handleCompleteLesson}
-        onNextLesson={() => {
-          if (nextLessonAfterActive) {
-            setActiveLesson(nextLessonAfterActive);
-          } else {
-            setActiveLesson(null);
-          }
-        }}
-        onBackToPath={() => setActiveLesson(null)}
-      />
+      <>
+        <TypingEngine
+          key={activeLesson.id}
+          lesson={activeLesson}
+          layout={state.layout}
+          preferences={state.preferences}
+          hasNextLesson={Boolean(nextLessonAfterActive)}
+          onUpdatePreferences={handleUpdatePreferences}
+          onCompleteLesson={handleCompleteLesson}
+          onNextLesson={() => {
+            if (nextLessonAfterActive) {
+              setActiveLesson(nextLessonAfterActive);
+            } else {
+              setActiveLesson(null);
+            }
+          }}
+          onBackToPath={() => setActiveLesson(null)}
+        />
+        {sharedModals}
+      </>
     );
   }
 
-  // View 3: Personalized Learning Path Dashboard + Settings Modal
+  // View 3: Personalized Learning Path Dashboard + Footer + Modals
   return (
-    <>
-      <LearningPath
-        state={state}
-        authUser={authUser}
-        syncStatus={syncStatus}
-        authNotice={authNotice}
-        onSignIn={handleSignIn}
-        onStartLesson={(lesson) => setActiveLesson(lesson)}
-        onStartWeakKeyDrill={handleStartWeakKeyDrill}
-        onOpenSettings={() => setSettingsOpen(true)}
-      />
+    <div className="min-h-screen flex flex-col bg-[#1C1B18]">
+      <div className="flex-1">
+        <LearningPath
+          state={state}
+          authUser={authUser}
+          syncStatus={syncStatus}
+          onSignIn={handleOpenAuth}
+          onStartLesson={(lesson) => setActiveLesson(lesson)}
+          onStartWeakKeyDrill={handleStartWeakKeyDrill}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+      </div>
+
+      <Footer onOpenLegal={setLegalPage} />
 
       <AnimatePresence>
         {settingsOpen && (
           <SettingsModal
             state={state}
             authUser={authUser}
+            needsEmailVerification={needsEmailVerification}
             syncStatus={syncStatus}
-            authNotice={authNotice}
-            onSignIn={handleSignIn}
+            onOpenAuth={handleOpenAuth}
             onSignOut={handleSignOut}
+            onDeleteCloudAccount={handleDeleteCloudAccount}
             onClose={() => setSettingsOpen(false)}
             onChangeLayout={handleChangeLayout}
             onChangeDailyMinutes={handleChangeDailyMinutes}
@@ -387,7 +463,9 @@ export function App() {
           />
         )}
       </AnimatePresence>
-    </>
+
+      {sharedModals}
+    </div>
   );
 }
 

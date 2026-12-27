@@ -103,6 +103,11 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
         onBackToPath();
         return;
       }
+      if (e.altKey && e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        resetLesson();
+        return;
+      }
       lastPhysicalCodeRef.current = e.code;
       setPressedCode(e.code);
     };
@@ -450,7 +455,7 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
               <div className="mt-3 pt-2.5 border-t border-[#292823] flex flex-wrap items-center justify-between gap-2 text-xs text-[#9C978C]">
                 <span>{lesson.subtitle}</span>
                 <span className="font-mono text-[11px] text-[#7D796F]">
-                  Backspace corrects typos · Esc returns to path
+                  Backspace corrects · Alt+R restarts · Esc returns to path
                 </span>
               </div>
             </motion.div>

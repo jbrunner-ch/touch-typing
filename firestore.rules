@@ -21,11 +21,11 @@ rules_version = '2';
 //
 // Access Matrix:
 // Collection typingProfiles ->
-//   get: owner only (request.auth.uid == userId)
-//   list: owner only (resource.data.ownerId == request.auth.uid)
-//   create: owner only (request.auth.uid == userId && ownerId == userId && valid schema)
-//   update: owner only (request.auth.uid == userId && ownerId immutable && valid schema)
-//   delete: owner only (request.auth.uid == userId)
+//   get: owner only + isVerifiedForSync() (verified email or google.com / github.com)
+//   list: owner only (resource.data.ownerId == request.auth.uid) + isVerifiedForSync()
+//   create: owner only + isVerifiedForSync() + valid schema
+//   update: owner only + isVerifiedForSync() + ownerId immutable + valid schema
+//   delete: owner only + isVerifiedForSync()
 // All other paths: explicitly denied.
 
 service cloud.firestore {
@@ -36,6 +36,11 @@ service cloud.firestore {
 
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isVerifiedForSync() {
+      return request.auth.token.email_verified == true
+        || request.auth.token.firebase.sign_in_provider in ['google.com', 'github.com'];
     }
 
     function hasRequiredFields(data, fields) {
@@ -122,13 +127,14 @@ service cloud.firestore {
     }
 
     match /typingProfiles/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
-      allow create: if isOwner(userId) && isValidTypingProfile(request.resource.data, userId);
+      allow get: if isOwner(userId) && isVerifiedForSync();
+      allow list: if isAuthenticated() && isVerifiedForSync() && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId) && isVerifiedForSync() && isValidTypingProfile(request.resource.data, userId);
       allow update: if isOwner(userId)
+        && isVerifiedForSync()
         && areImmutableFieldsUnchanged(['ownerId'])
         && isValidTypingProfile(request.resource.data, userId);
-      allow delete: if isOwner(userId);
+      allow delete: if isOwner(userId) && isVerifiedForSync();
     }
 
     match /{document=**} {

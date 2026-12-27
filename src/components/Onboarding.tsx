@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Clock,
-  ExternalLink,
   LogIn,
   RotateCcw,
   Sparkles,
@@ -27,11 +26,11 @@ import type {
   OnboardingTestResult,
 } from '../types';
 import { playKeyClick, playKeyError } from '../utils/sound';
+import { KeyCraftLogo } from './KeyCraftLogo';
 import {
   PixelBoltIcon,
   PixelCheckIcon,
   PixelHandsDiagram,
-  PixelKeyboardIcon,
   PixelMascot,
   PixelTargetIcon,
 } from './PixelIcons';
@@ -40,7 +39,6 @@ interface OnboardingProps {
   initialLayout?: KeyboardLayoutId;
   soundEnabled: boolean;
   authUser?: User | null;
-  authNotice?: { message: string; standaloneUrl?: string } | null;
   onSignIn?: () => void;
   onComplete: (profile: OnboardingProfile) => void;
 }
@@ -127,7 +125,6 @@ export const Onboarding: React.FC<OnboardingProps> = ({
   initialLayout = 'CH',
   soundEnabled,
   authUser,
-  authNotice,
   onSignIn,
   onComplete,
 }) => {
@@ -397,12 +394,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
       {/* Top Onboarding Header + Stepped Progress Bar */}
       <header className="w-full border-b-2 border-[#3E3D37] bg-[#201F1B]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-4">
-          <div className="flex items-center gap-2.5 shrink-0">
-            <PixelKeyboardIcon size={24} />
-            <span className="font-pixel font-bold text-base sm:text-lg tracking-wider text-[#E8E4DC]">
-              KEYCRAFT
-            </span>
-          </div>
+          <KeyCraftLogo size="md" className="shrink-0" />
 
           {/* Pixel Segmented Progress Bar */}
           <div className="flex-1 flex items-center gap-1.5" aria-label={`Step ${step} of ${TOTAL_STEPS}`}>
@@ -448,25 +440,6 @@ export const Onboarding: React.FC<OnboardingProps> = ({
       {/* Main Content Area */}
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col justify-between">
         <div>
-          {authNotice && (
-            <div
-              role="status"
-              className="mb-3 pixel-card-flat px-3.5 py-2 bg-[#24231E] border-[#E0B15A] flex flex-wrap items-center justify-between gap-2 text-xs"
-            >
-              <span className="text-[#E8E4DC]">{authNotice.message}</span>
-              {authNotice.standaloneUrl && (
-                <a
-                  href={authNotice.standaloneUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-pixel text-[11px] text-[#E0B15A] underline"
-                >
-                  Open in Browser to Sign In
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              )}
-            </div>
-          )}
           {/* Pixel Mascot Greeting Strip */}
           <div className="flex items-center gap-3.5 mb-4">
             <motion.div

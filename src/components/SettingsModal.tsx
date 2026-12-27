@@ -5,13 +5,14 @@ import {
   Cloud,
   CloudOff,
   Download,
-  ExternalLink,
   Keyboard,
   LogIn,
   LogOut,
+  MailCheck,
   RefreshCw,
   Trash2,
   Upload,
+  UserX,
   Volume2,
   VolumeX,
   X,
@@ -29,10 +30,11 @@ import { exportStateAsJson, parseImportedBackup } from '../utils/storage';
 interface SettingsModalProps {
   state: AppState;
   authUser: User | null;
+  needsEmailVerification: boolean;
   syncStatus: CloudSyncStatus;
-  authNotice: { message: string; standaloneUrl?: string } | null;
-  onSignIn: () => void;
+  onOpenAuth: () => void;
   onSignOut: () => void;
+  onDeleteCloudAccount: () => Promise<{ ok: boolean; message: string }>;
   onClose: () => void;
   onChangeLayout: (layout: KeyboardLayoutId) => void;
   onChangeDailyMinutes: (minutes: DailyCommitmentMinutes) => void;
@@ -45,10 +47,11 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   state,
   authUser,
+  needsEmailVerification,
   syncStatus,
-  authNotice,
-  onSignIn,
+  onOpenAuth,
   onSignOut,
+  onDeleteCloudAccount,
   onClose,
   onChangeLayout,
   onChangeDailyMinutes,
@@ -60,7 +63,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [importStatus, setImportStatus] = useState<{ type: 'ok' | 'err'; msg: string } | null>(
     null
   );
+  const [deleteStatus, setDeleteStatus] = useState<{ type: 'ok' | 'err'; msg: string } | null>(
+    null
+  );
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -130,8 +138,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <section className="pixel-well p-4">
             <div className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-2">
-                {authUser ? (
+                {authUser && !needsEmailVerification ? (
                   <Cloud className="w-4 h-4 text-[#6B9E5E]" />
+                ) : needsEmailVerification ? (
+                  <MailCheck className="w-4 h-4 text-[#E0B15A]" />
                 ) : (
                   <CloudOff className="w-4 h-4 text-[#9C978C]" />
                 )}
@@ -141,76 +151,136 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
               <span
                 className={`font-pixel text-[10px] px-2 py-0.5 border ${
-                  syncStatus === 'synced'
-                    ? 'border-[#6B9E5E] text-[#8FC082] bg-[#6B9E5E]/15'
-                    : syncStatus === 'syncing'
-                      ? 'border-[#6E9EC9] text-[#93BEE3] bg-[#6E9EC9]/15'
-                      : syncStatus === 'error'
-                        ? 'border-[#D9534F] text-[#F2918E] bg-[#D9534F]/15'
-                        : 'border-[#3E3D37] text-[#9C978C] bg-[#262521]'
+                  needsEmailVerification
+                    ? 'border-[#E0B15A] text-[#F2CB7E] bg-[#E0B15A]/15'
+                    : syncStatus === 'synced'
+                      ? 'border-[#6B9E5E] text-[#8FC082] bg-[#6B9E5E]/15'
+                      : syncStatus === 'syncing'
+                        ? 'border-[#6E9EC9] text-[#93BEE3] bg-[#6E9EC9]/15'
+                        : syncStatus === 'error'
+                          ? 'border-[#D9534F] text-[#F2918E] bg-[#D9534F]/15'
+                          : 'border-[#3E3D37] text-[#9C978C] bg-[#262521]'
                 }`}
               >
-                {syncStatus === 'synced'
-                  ? 'SYNCED'
-                  : syncStatus === 'syncing'
-                    ? 'SYNCING...'
-                    : syncStatus === 'error'
-                      ? 'SYNC PAUSED'
-                      : 'GUEST MODE'}
+                {needsEmailVerification
+                  ? 'VERIFY EMAIL'
+                  : syncStatus === 'synced'
+                    ? 'SYNCED'
+                    : syncStatus === 'syncing'
+                      ? 'SYNCING...'
+                      : syncStatus === 'error'
+                        ? 'SYNC PAUSED'
+                        : 'GUEST MODE'}
               </span>
             </div>
 
             {authUser ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 mt-2">
-                <div className="min-w-0">
-                  <div className="text-sm text-[#E8E4DC] font-medium truncate">
-                    {authUser.displayName || 'Signed-In Learner'}
+              <div className="space-y-3 mt-2">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-sm text-[#E8E4DC] font-medium truncate">
+                      {authUser.displayName || 'KeyCraft Learner'}
+                    </div>
+                    <div className="text-xs font-mono text-[#9C978C] truncate">
+                      {authUser.email}
+                    </div>
                   </div>
-                  <div className="text-xs font-mono text-[#9C978C] truncate">
-                    {authUser.email}
+                  <div className="flex items-center gap-2 shrink-0">
+                    {needsEmailVerification && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenAuth();
+                        }}
+                        className="pixel-btn pixel-btn-primary px-3 py-2 text-xs"
+                      >
+                        Verify Now
+                      </button>
+                    )}
+                    <button
+                      id="settings-signout-btn"
+                      type="button"
+                      onClick={onSignOut}
+                      className="pixel-btn pixel-btn-secondary px-3 py-2 text-xs"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      Sign Out
+                    </button>
                   </div>
                 </div>
-                <button
-                  id="settings-signout-btn"
-                  type="button"
-                  onClick={onSignOut}
-                  className="pixel-btn pixel-btn-secondary px-3.5 py-2 text-xs shrink-0"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Sign Out
-                </button>
+
+                {/* GDPR / FADP Right to Erasure */}
+                <div className="pt-2.5 border-t border-[#2B2924] flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] text-[#9C978C]">
+                    Need to erase your cloud profile?
+                  </span>
+                  {!confirmDeleteAccount ? (
+                    <button
+                      id="delete-cloud-account-btn"
+                      type="button"
+                      onClick={() => setConfirmDeleteAccount(true)}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-pixel text-[#F2918E] hover:underline cursor-pointer"
+                    >
+                      <UserX className="w-3.5 h-3.5" />
+                      Delete Cloud Account
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={deletingAccount}
+                        onClick={async () => {
+                          setDeletingAccount(true);
+                          const res = await onDeleteCloudAccount();
+                          setDeletingAccount(false);
+                          setDeleteStatus({ type: res.ok ? 'ok' : 'err', msg: res.message });
+                          if (res.ok) setConfirmDeleteAccount(false);
+                        }}
+                        className="pixel-btn pixel-btn-danger px-2.5 py-1 text-[10px]"
+                      >
+                        {deletingAccount ? 'Deleting...' : 'Confirm Delete'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteAccount(false)}
+                        className="pixel-btn pixel-btn-secondary px-2.5 py-1 text-[10px]"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             ) : (
               <div className="space-y-3">
                 <p className="text-xs text-[#9C978C] leading-relaxed">
-                  Completely optional — you can keep practicing as a guest with local storage, or sign in with Google to automatically sync streaks, XP, and weak-key stats across devices.
+                  100% optional — keep practicing as a guest locally, or sign in with <strong>Google</strong>, <strong>GitHub</strong>, or <strong>Email &amp; Password</strong> (with email confirmation) to sync progress across devices.
                 </p>
                 <button
                   id="settings-signin-btn"
                   type="button"
-                  onClick={onSignIn}
+                  onClick={() => {
+                    onClose();
+                    onOpenAuth();
+                  }}
                   className="pixel-btn pixel-btn-primary px-4 py-2 text-xs"
                 >
                   <LogIn className="w-4 h-4" />
-                  Sign in with Google
+                  Sign In / Create Account
                 </button>
               </div>
             )}
 
-            {authNotice && (
-              <div className="mt-3 px-3 py-2 bg-[#262521] border-2 border-[#E0B15A] text-xs text-[#E8E4DC] space-y-1.5">
-                <div>{authNotice.message}</div>
-                {authNotice.standaloneUrl && (
-                  <a
-                    href={authNotice.standaloneUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 font-pixel text-[11px] text-[#E0B15A] underline"
-                  >
-                    Open in Browser to Sign In
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                )}
+            {deleteStatus && (
+              <div
+                className={`mt-3 px-3 py-2 border-2 text-xs font-mono ${
+                  deleteStatus.type === 'ok'
+                    ? 'bg-[#6B9E5E]/15 border-[#6B9E5E] text-[#96C78A]'
+                    : 'bg-[#D9534F]/15 border-[#D9534F] text-[#F2918E]'
+                }`}
+              >
+                {deleteStatus.msg}
               </div>
             )}
           </section>
@@ -395,7 +465,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className="pixel-btn pixel-btn-danger px-3.5 py-2 text-xs"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                Reset Progress
+                Reset Local Progress
               </button>
             ) : (
               <div className="flex items-center gap-2">

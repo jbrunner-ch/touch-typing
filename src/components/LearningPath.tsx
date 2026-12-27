@@ -1,16 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Cloud, ExternalLink, LogIn, Settings, SlidersHorizontal, Zap } from 'lucide-react';
+import { Cloud, LogIn, Settings, SlidersHorizontal, Zap } from 'lucide-react';
 import type { CloudSyncStatus } from '../App';
 import { formatKeyDisplay, KEYBOARD_LAYOUTS } from '../data/keyboardLayouts';
 import type { AppState, LessonNode } from '../types';
+import { KeyCraftLogo } from './KeyCraftLogo';
 import {
   PixelBoltIcon,
   PixelCheckIcon,
   PixelCrownIcon,
   PixelFlameIcon,
-  PixelKeyboardIcon,
   PixelLockIcon,
   PixelMascot,
   PixelPlayIcon,
@@ -22,7 +22,6 @@ interface LearningPathProps {
   state: AppState;
   authUser: User | null;
   syncStatus: CloudSyncStatus;
-  authNotice: { message: string; standaloneUrl?: string } | null;
   onSignIn: () => void;
   onStartLesson: (lesson: LessonNode) => void;
   onStartWeakKeyDrill: () => void;
@@ -43,7 +42,6 @@ export const LearningPath: React.FC<LearningPathProps> = ({
   state,
   authUser,
   syncStatus,
-  authNotice,
   onSignIn,
   onStartLesson,
   onStartWeakKeyDrill,
@@ -148,12 +146,9 @@ export const LearningPath: React.FC<LearningPathProps> = ({
       {/* Top Gamified HUD Bar */}
       <header className="sticky top-0 z-30 border-b-2 border-[#3E3D37] bg-[#201F1B]/95 backdrop-blur-xs">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          {/* Logo */}
-          <div className="flex items-center gap-2.5">
-            <PixelKeyboardIcon size={24} />
-            <span className="font-pixel font-bold text-base sm:text-lg tracking-wider text-[#E8E4DC]">
-              KEYCRAFT
-            </span>
+          {/* Integrated Pixel Wordmark Logo */}
+          <div className="flex items-center gap-3">
+            <KeyCraftLogo size="md" />
             <button
               type="button"
               onClick={onOpenSettings}
@@ -249,25 +244,6 @@ export const LearningPath: React.FC<LearningPathProps> = ({
 
       {/* Main Content Grid */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {authNotice && (
-          <div
-            role="status"
-            className="mb-4 pixel-card-flat px-4 py-2.5 bg-[#24231E] border-[#E0B15A] flex flex-wrap items-center justify-between gap-2 text-xs"
-          >
-            <span className="text-[#E8E4DC]">{authNotice.message}</span>
-            {authNotice.standaloneUrl && (
-              <a
-                href={authNotice.standaloneUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-pixel text-[11px] text-[#E0B15A] underline"
-              >
-                Open in Browser to Sign In
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            )}
-          </div>
-        )}
         {/* Goal Timeframe Progress Banner */}
         <section className="pixel-card p-4 sm:p-5 mb-7 bg-[#24231E]">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">

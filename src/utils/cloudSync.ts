@@ -1,4 +1,5 @@
 import {
+  deleteDoc,
   doc,
   getDoc,
   onSnapshot,
@@ -212,6 +213,15 @@ export async function saveProfileToCloud(uid: string, state: AppState): Promise<
     await setDoc(doc(db, COLLECTION, uid), payload);
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteProfileFromCloud(uid: string): Promise<void> {
+  const path = `${COLLECTION}/${uid}`;
+  try {
+    await deleteDoc(doc(db, COLLECTION, uid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
   }
 }
 

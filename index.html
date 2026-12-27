@@ -1,17 +1,70 @@
 <!doctype html>
-<html lang="de">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TippMeister — 10-Finger-System spielerisch lernen</title>
+    <meta name="theme-color" content="#1C1B18" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="canonical" href="https://keycraft-typing.web.app/" />
+
+    <title>KeyCraft — Free 10-Finger Touch Typing Trainer (CH / DE / US)</title>
+    <meta
+      name="description"
+      content="Learn and master 10-finger touch typing for free with KeyCraft. Personalized Duolingo-style pixel training paths, live virtual keyboard with finger guides for Swiss QWERTZ (CH), German QWERTZ (DE), and US QWERTY — start typing instantly with zero login required."
+    />
+    <meta
+      name="keywords"
+      content="touch typing, 10 finger typing, typing trainer, learn touch typing, Swiss QWERTZ typing, German QWERTZ typing, US QWERTY typing, typing test, WPM test, typing practice, KeyCraft"
+    />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="KeyCraft" />
+    <meta property="og:url" content="https://keycraft-typing.web.app/" />
+    <meta property="og:title" content="KeyCraft — Interactive 10-Finger Touch Typing Trainer" />
+    <meta
+      property="og:description"
+      content="Gamified retro pixel 10-finger touch typing trainer with personalized plans, live virtual keyboard for CH, DE, and US layouts, and optional cross-device sync."
+    />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="KeyCraft — Interactive 10-Finger Touch Typing Trainer" />
+    <meta
+      name="twitter:description"
+      content="Master 10-finger touch typing on Swiss QWERTZ, German QWERTZ, or US QWERTY with personalized drills and a dynamic on-screen keyboard."
+    />
+
+    <!-- Structured Data (JSON-LD) for Google Search -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "KeyCraft — 10-Finger Touch Typing Trainer",
+        "url": "https://keycraft-typing.web.app/",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "description": "Gamified 10-finger touch typing web app with personalized Duolingo-style training paths, adaptive weak-key drills, and dynamic on-screen keyboards for Swiss (CH), German (DE), and US layouts."
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#FAF8F5] text-stone-900 antialiased selection:bg-amber-200 selection:text-stone-900">
+  <body class="bg-[#1C1B18] text-[#E8E4DC] antialiased selection:bg-[#D97757]/30 selection:text-[#E8E4DC]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

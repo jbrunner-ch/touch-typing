@@ -1,478 +1,393 @@
-import { useCallback, useEffect, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
-import { auth, googleProvider } from './firebase/config';
-import {
-  deleteAllUserDataAndAccount,
-  exportAllUserData,
-  getOrCreateUserProfile,
-  getTodayDateString,
-  loadAllLessonProgress,
-  loadKeyStats,
-  loadRecentSessions,
-  recordSession,
-  saveKeyStats,
-  saveLessonProgress,
-  updateUserProfileFields,
-} from './services/firestoreService';
-import { CURRICULUM, getLessonText } from './data/curriculum';
-import { BADGES, calculateLevelFromXp } from './data/badges';
-import {
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { AnimatePresence } from 'framer-motion';
+import { LearningPath } from './components/LearningPath';
+import { Onboarding } from './components/Onboarding';
+import { SettingsModal } from './components/SettingsModal';
+import { TypingEngine, type LessonCompletionPayload } from './components/TypingEngine';
+import type {
+  AppState,
+  DailyCommitmentMinutes,
   KeyboardLayoutId,
-  KeyStat,
-  Lesson,
-  LessonProgress,
-  SessionRecord,
-  TypingResult,
-  UserProfile,
-} from './types/typing';
-import { Navbar, NavTab } from './components/Navbar';
-import { CurriculumMap } from './components/CurriculumMap';
-import { TypingArena } from './components/TypingArena';
-import { AdaptiveTrainer } from './components/AdaptiveTrainer';
-import { SpeedTest } from './components/SpeedTest';
-import { StatsDashboard } from './components/StatsDashboard';
-import { LegalModal } from './components/LegalModal';
-import { CookieConsentBanner } from './components/CookieConsentBanner';
+  LessonNode,
+  OnboardingProfile,
+  UserPreferences,
+} from './types';
+import {
+  fetchProfileFromCloud,
+  mergeLocalAndCloudState,
+  saveProfileToCloud,
+  subscribeToCloudProfile,
+} from './utils/cloudSync';
+import { auth, signInWithGoogle, signOutUser } from './utils/firebase';
+import {
+  adaptPlanForLayout,
+  createWeakKeyQuickDrill,
+  generateLearningPlan,
+} from './utils/planGenerator';
+import {
+  clearAppState,
+  computeUpdatedStreak,
+  createDefaultState,
+  getTodayDateString,
+  loadAppState,
+  saveAppState,
+} from './utils/storage';
 
-const GUEST_STORAGE_KEY = 'tippmeister_guest_v1';
-const CONSENT_STORAGE_KEY = 'tippmeister_consent_v1';
-
-const DEFAULT_GUEST_PROFILE: UserProfile = {
-  uid: 'guest',
-  displayName: 'Gast',
-  email: null,
-  photoURL: null,
-  xp: 0,
-  level: 1,
-  streak: 0,
-  lastPracticeDate: '',
-  preferredLayout: 'de-qwertz',
-  soundEnabled: true,
-  showKeyboard: true,
-  showHands: true,
-  privacyConsentAt: '',
-  totalLessonsCompleted: 0,
-  totalKeystrokes: 0,
-  badges: [],
-};
-
-interface GuestState {
-  profile: UserProfile;
-  lessons: Record<string, LessonProgress>;
-  keyStats: Record<string, KeyStat>;
-  sessions: SessionRecord[];
-}
-
-function loadGuestState(): GuestState {
-  try {
-    const raw = localStorage.getItem(GUEST_STORAGE_KEY);
-    if (raw) {
-      return JSON.parse(raw) as GuestState;
-    }
-  } catch {
-    // ignore corrupted local storage
-  }
-  return {
-    profile: DEFAULT_GUEST_PROFILE,
-    lessons: {},
-    keyStats: {},
-    sessions: [],
-  };
-}
+export type CloudSyncStatus = 'local' | 'syncing' | 'synced' | 'error';
 
 export function App() {
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [state, setState] = useState<AppState>(() => loadAppState());
+  const [activeLesson, setActiveLesson] = useState<LessonNode | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
 
-  const [profile, setProfile] = useState<UserProfile>(() => loadGuestState().profile);
-  const [lessonsProgress, setLessonsProgress] = useState<Record<string, LessonProgress>>(
-    () => loadGuestState().lessons
-  );
-  const [keyStats, setKeyStats] = useState<Record<string, KeyStat>>(
-    () => loadGuestState().keyStats
-  );
-  const [sessions, setSessions] = useState<SessionRecord[]>(() => loadGuestState().sessions);
+  // Optional Google Sign-In & cloud sync state (zero popups or login walls)
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>('local');
+  const [authNotice, setAuthNotice] = useState<{
+    message: string;
+    standaloneUrl?: string;
+  } | null>(null);
 
-  const [activeTab, setActiveTab] = useState<NavTab>('curriculum');
-  const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
-  const [unlockAll, setUnlockAll] = useState(false);
+  const stateRef = useRef<AppState>(state);
+  const isApplyingRemoteRef = useRef<boolean>(false);
+  const cloudReadyRef = useRef<boolean>(false);
 
-  const [legalModalTab, setLegalModalTab] = useState<'privacy' | 'imprint' | 'data' | null>(null);
-  const [hasConsent, setHasConsent] = useState<boolean>(() => {
-    return Boolean(localStorage.getItem(CONSENT_STORAGE_KEY));
-  });
-
-  // Sync guest state to localStorage when not authenticated
   useEffect(() => {
-    if (!firebaseUser) {
-      localStorage.setItem(
-        GUEST_STORAGE_KEY,
-        JSON.stringify({
-          profile,
-          lessons: lessonsProgress,
-          keyStats,
-          sessions,
-        })
-      );
-    }
-  }, [firebaseUser, profile, lessonsProgress, keyStats, sessions]);
+    stateRef.current = state;
+    saveAppState(state);
+  }, [state]);
 
-  // Listen to Firebase Auth state
+  // Reset scroll position cleanly when switching views
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      setFirebaseUser(user);
-      if (user) {
-        try {
-          const [prof, prog, kStats, sess] = await Promise.all([
-            getOrCreateUserProfile(user, profile.preferredLayout),
-            loadAllLessonProgress(user.uid),
-            loadKeyStats(user.uid),
-            loadRecentSessions(user.uid),
-          ]);
-          setProfile(prof);
-          setLessonsProgress(prog);
-          setKeyStats(kStats);
-          setSessions(sess);
-        } catch (err) {
-          console.error('Fehler beim Laden der Cloud-Daten:', err);
-        }
-      } else {
-        const guest = loadGuestState();
-        setProfile(guest.profile);
-        setLessonsProgress(guest.lessons);
-        setKeyStats(guest.keyStats);
-        setSessions(guest.sessions);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [state.onboardingCompleted, activeLesson?.id]);
+
+  // Attach Firestore auth & realtime sync ONLY when a user voluntarily signs in
+  useEffect(() => {
+    let unsubSnapshot: (() => void) | null = null;
+    let cancelled = false;
+
+    const unsubAuth = onAuthStateChanged(auth, async (user) => {
+      unsubSnapshot?.();
+      unsubSnapshot = null;
+      cloudReadyRef.current = false;
+      setAuthUser(user);
+
+      if (!user) {
+        setSyncStatus('local');
+        return;
       }
-      setAuthLoading(false);
+
+      setAuthNotice(null);
+      setSyncStatus('syncing');
+
+      try {
+        const cloudState = await fetchProfileFromCloud(user.uid);
+        if (cancelled) return;
+
+        if (cloudState) {
+          const merged = mergeLocalAndCloudState(stateRef.current, cloudState);
+          isApplyingRemoteRef.current = true;
+          setState(merged);
+          await saveProfileToCloud(user.uid, merged);
+        } else {
+          await saveProfileToCloud(user.uid, stateRef.current);
+        }
+
+        if (cancelled) return;
+        cloudReadyRef.current = true;
+        setSyncStatus('synced');
+
+        unsubSnapshot = subscribeToCloudProfile(
+          user.uid,
+          (remoteState) => {
+            if (cancelled) return;
+            isApplyingRemoteRef.current = true;
+            setState(remoteState);
+            setSyncStatus('synced');
+          },
+          () => {
+            if (!cancelled) setSyncStatus('error');
+          }
+        );
+      } catch {
+        if (!cancelled) {
+          setSyncStatus('error');
+        }
+      }
     });
-    return () => unsub();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
+    return () => {
+      cancelled = true;
+      unsubSnapshot?.();
+      unsubAuth();
+    };
   }, []);
 
-  const handleGoogleLogin = async () => {
-    setAuthError(null);
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Anmeldung fehlgeschlagen';
-      setAuthError(`Google-Anmeldung nicht möglich: ${msg}`);
+  // Debounced cloud write whenever local state changes while signed in
+  useEffect(() => {
+    if (!authUser || !cloudReadyRef.current) return;
+
+    if (isApplyingRemoteRef.current) {
+      isApplyingRemoteRef.current = false;
+      return;
+    }
+
+    const uid = authUser.uid;
+    const timer = window.setTimeout(() => {
+      setSyncStatus('syncing');
+      saveProfileToCloud(uid, state)
+        .then(() => setSyncStatus('synced'))
+        .catch(() => setSyncStatus('error'));
+    }, 650);
+
+    return () => window.clearTimeout(timer);
+  }, [state, authUser]);
+
+  const handleSignIn = async () => {
+    setAuthNotice(null);
+    const outcome = await signInWithGoogle();
+    if (outcome.status === 'popup_fallback') {
+      setAuthNotice({
+        message: outcome.message,
+        standaloneUrl: outcome.standaloneUrl,
+      });
+    } else if (outcome.status === 'error') {
+      setAuthNotice({ message: outcome.message });
     }
   };
 
-  const handleLogout = async () => {
-    await signOut(auth);
-    setActiveLesson(null);
+  const handleSignOut = async () => {
+    setAuthNotice(null);
+    await signOutUser();
+    setSyncStatus('local');
   };
 
-  const updatePreferences = useCallback(
-    async (patch: Partial<UserProfile>) => {
-      setProfile((prev) => ({ ...prev, ...patch }));
-      if (firebaseUser) {
-        await updateUserProfileFields(firebaseUser.uid, patch);
-      }
-    },
-    [firebaseUser]
-  );
+  const handleCompleteOnboarding = (profile: OnboardingProfile) => {
+    const plan = generateLearningPlan(profile);
+    const mergedWeakKeys: Record<string, number> = { ...state.weakKeyStats };
+    for (const [k, count] of Object.entries(profile.testResult.errorMap)) {
+      mergedWeakKeys[k] = (mergedWeakKeys[k] ?? 0) + count;
+    }
 
-  const handleTypingComplete = useCallback(
-    async (result: TypingResult, lessonId: string, lessonTitle: string): Promise<string[]> => {
-      const today = getTodayDateString();
-      const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    setState((prev) => ({
+      ...prev,
+      onboardingCompleted: true,
+      profile,
+      layout: profile.layout,
+      plan,
+      progress: {},
+      weakKeyStats: mergedWeakKeys,
+      todayDate: getTodayDateString(),
+    }));
+  };
 
-      let nextStreak = profile.streak;
-      if (profile.lastPracticeDate !== today) {
-        nextStreak = profile.lastPracticeDate === yesterday ? profile.streak + 1 : 1;
-      }
-
-      const nextXp = profile.xp + result.xpEarned;
-      const { level: nextLevel } = calculateLevelFromXp(nextXp);
-      const nextKeystrokes = profile.totalKeystrokes + result.totalChars;
-
-      // Merge keyStats
-      const mergedKeyStats: Record<string, KeyStat> = { ...keyStats };
-      for (const [ch, delta] of Object.entries(result.keyStatsDelta)) {
-        const existing = mergedKeyStats[ch] || { hits: 0, misses: 0, totalMs: 0 };
-        mergedKeyStats[ch] = {
-          hits: existing.hits + delta.hits,
-          misses: existing.misses + delta.misses,
-          totalMs: existing.totalMs + delta.totalMs,
-        };
-      }
-      setKeyStats(mergedKeyStats);
-
-      // Update lesson progress if curriculum lesson
-      const updatedLessons = { ...lessonsProgress };
-      const isCurriculum = CURRICULUM.some((l) => l.id === lessonId);
-      if (isCurriculum) {
-        const prev = updatedLessons[lessonId];
-        const nextProg: LessonProgress = {
-          lessonId,
-          stars: Math.max(prev?.stars ?? 0, result.stars),
-          bestWpm: Math.max(prev?.bestWpm ?? 0, result.wpm),
-          bestCpm: Math.max(prev?.bestCpm ?? 0, result.cpm),
-          bestAccuracy: Math.max(prev?.bestAccuracy ?? 0, result.accuracy),
-          attempts: (prev?.attempts ?? 0) + 1,
-          lastPlayedAt: new Date().toISOString(),
-        };
-        updatedLessons[lessonId] = nextProg;
-        setLessonsProgress(updatedLessons);
-        if (firebaseUser) {
-          saveLessonProgress(firebaseUser.uid, nextProg).catch(console.error);
-        }
-      }
-
-      const completedCount = Object.values(updatedLessons).filter((l) => l.stars > 0).length;
-
-      // Evaluate Badges
-      const earnedSet = new Set(profile.badges);
-      const newlyUnlockedNames: string[] = [];
-      const unlock = (badgeId: string) => {
-        if (!earnedSet.has(badgeId)) {
-          earnedSet.add(badgeId);
-          const def = BADGES.find((b) => b.id === badgeId);
-          if (def) newlyUnlockedNames.push(`${def.icon} ${def.title}`);
-        }
+  const handleChangeLayout = (newLayout: KeyboardLayoutId) => {
+    setState((prev) => {
+      const updatedProfile = prev.profile ? { ...prev.profile, layout: newLayout } : null;
+      const updatedPlan = adaptPlanForLayout(prev.plan, newLayout, updatedProfile);
+      return {
+        ...prev,
+        layout: newLayout,
+        profile: updatedProfile,
+        plan: updatedPlan,
       };
+    });
+  };
 
-      if (completedCount >= 1) unlock('first-lesson');
-      const world1Done = CURRICULUM.filter((l) => l.worldId === 1).every(
-        (l) => (updatedLessons[l.id]?.stars ?? 0) > 0
+  const handleChangeDailyMinutes = (minutes: DailyCommitmentMinutes) => {
+    setState((prev) => ({
+      ...prev,
+      profile: prev.profile ? { ...prev.profile, dailyMinutes: minutes } : null,
+    }));
+  };
+
+  const handleUpdatePreferences = (prefs: Partial<UserPreferences>) => {
+    setState((prev) => ({
+      ...prev,
+      preferences: { ...prev.preferences, ...prefs },
+    }));
+  };
+
+  const handleCompleteLesson = (result: LessonCompletionPayload) => {
+    setState((prev) => {
+      const today = getTodayDateString();
+      const { streak, lastPracticeDate } = computeUpdatedStreak(
+        prev.streak,
+        prev.lastPracticeDate
       );
-      if (world1Done) unlock('home-row-master');
-      if (result.accuracy >= 98) unlock('precision-98');
-      if (result.wpm >= 40) unlock('speed-40');
-      if (result.wpm >= 60 && result.accuracy >= 92) unlock('speed-60');
-      if (nextStreak >= 3) unlock('streak-3');
-      if (nextStreak >= 7) unlock('streak-7');
-      if (nextKeystrokes >= 1000) unlock('keystrokes-1000');
-      if (completedCount >= CURRICULUM.length) unlock('curriculum-complete');
 
-      const nextBadges = Array.from(earnedSet);
+      const isPlanLesson = prev.plan.some((l) => l.id === result.lesson.id);
+      const nextProgress = { ...prev.progress };
 
-      const newSession: SessionRecord = {
-        lessonId,
-        lessonTitle,
+      if (isPlanLesson) {
+        const existing = nextProgress[result.lesson.id];
+        nextProgress[result.lesson.id] = {
+          lessonId: result.lesson.id,
+          completed: true,
+          stars: Math.max(existing?.stars ?? 0, result.stars) as 0 | 1 | 2 | 3,
+          bestWpm: Math.max(existing?.bestWpm ?? 0, result.wpm),
+          bestAccuracy: Math.max(existing?.bestAccuracy ?? 0, result.accuracy),
+          attempts: (existing?.attempts ?? 0) + 1,
+          lastCompletedAt: new Date().toISOString(),
+        };
+      }
+
+      const nextWeakStats = { ...prev.weakKeyStats };
+      for (const [key, count] of Object.entries(result.errorMap)) {
+        if (key.trim().length === 1) {
+          nextWeakStats[key] = (nextWeakStats[key] ?? 0) + count;
+        }
+      }
+
+      const addedMinutes = Number((result.durationSec / 60).toFixed(2));
+      const todayMinutes =
+        prev.todayDate === today
+          ? Number((prev.todayMinutesPracticed + addedMinutes).toFixed(2))
+          : addedMinutes;
+
+      const sessionRecord = {
+        id: `sess-${Date.now()}`,
+        lessonId: result.lesson.id,
+        lessonTitle: result.lesson.title,
         wpm: result.wpm,
-        cpm: result.cpm,
         accuracy: result.accuracy,
         xpEarned: result.xpEarned,
-        stars: result.stars,
         durationSec: result.durationSec,
-        createdAt: new Date().toISOString(),
+        mostErrorKey: result.mostErrorKey,
+        errorMap: result.errorMap,
+        completedAt: new Date().toISOString(),
       };
-      setSessions((prev) => [newSession, ...prev].slice(0, 25));
 
-      const profilePatch: Partial<UserProfile> = {
-        xp: nextXp,
-        level: nextLevel,
-        streak: nextStreak,
-        lastPracticeDate: today,
-        totalLessonsCompleted: completedCount,
-        totalKeystrokes: nextKeystrokes,
-        badges: nextBadges,
+      return {
+        ...prev,
+        xp: prev.xp + result.xpEarned,
+        streak,
+        lastPracticeDate,
+        todayDate: today,
+        todayMinutesPracticed: todayMinutes,
+        progress: nextProgress,
+        weakKeyStats: nextWeakStats,
+        recentSessions: [sessionRecord, ...prev.recentSessions].slice(0, 30),
       };
-      setProfile((prev) => ({ ...prev, ...profilePatch }));
-
-      if (firebaseUser) {
-        Promise.all([
-          updateUserProfileFields(firebaseUser.uid, profilePatch),
-          saveKeyStats(firebaseUser.uid, mergedKeyStats),
-          recordSession(firebaseUser.uid, newSession),
-        ]).catch(console.error);
-      }
-
-      return newlyUnlockedNames;
-    },
-    [profile, keyStats, lessonsProgress, firebaseUser]
-  );
-
-  const handleExportData = async () => {
-    const data = firebaseUser
-      ? await exportAllUserData(firebaseUser.uid)
-      : { exportedAt: new Date().toISOString(), guestData: loadGuestState() };
-
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `tippmeister-daten-${getTodayDateString()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    });
   };
 
-  const handleDeleteAccount = async () => {
-    if (firebaseUser) {
-      await deleteAllUserDataAndAccount(firebaseUser);
+  const nextLessonAfterActive = useMemo(() => {
+    if (!activeLesson) return null;
+    const idx = state.plan.findIndex((l) => l.id === activeLesson.id);
+    if (idx >= 0 && idx < state.plan.length - 1) {
+      return state.plan[idx + 1];
     }
-    localStorage.removeItem(GUEST_STORAGE_KEY);
-    setProfile(DEFAULT_GUEST_PROFILE);
-    setLessonsProgress({});
-    setKeyStats({});
-    setSessions([]);
+    return null;
+  }, [activeLesson, state.plan]);
+
+  const handleStartWeakKeyDrill = () => {
+    const drill = createWeakKeyQuickDrill(
+      state.weakKeyStats,
+      state.layout,
+      state.profile?.testResult.wpm ?? 30
+    );
+    setActiveLesson(drill);
+  };
+
+  const handleImportState = (imported: AppState) => {
     setActiveLesson(null);
+    setState(imported);
   };
 
-  const handleAcceptConsent = () => {
-    localStorage.setItem(CONSENT_STORAGE_KEY, new Date().toISOString());
-    setHasConsent(true);
+  const handleRetakeQuiz = () => {
+    setSettingsOpen(false);
+    setActiveLesson(null);
+    setState((prev) => ({
+      ...prev,
+      onboardingCompleted: false,
+    }));
   };
 
-  const activeLessonIdx = activeLesson
-    ? CURRICULUM.findIndex((l) => l.id === activeLesson.id)
-    : -1;
-  const nextLesson =
-    activeLessonIdx >= 0 && activeLessonIdx + 1 < CURRICULUM.length
-      ? CURRICULUM[activeLessonIdx + 1]
-      : null;
+  const handleResetAll = () => {
+    clearAppState();
+    setSettingsOpen(false);
+    setActiveLesson(null);
+    const fresh = createDefaultState('CH');
+    setState(fresh);
+    if (authUser) {
+      saveProfileToCloud(authUser.uid, fresh).catch(() => {});
+    }
+  };
 
-  return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
-      <Navbar
-        activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          setActiveLesson(null);
+  // View 1: Onboarding Quiz (Guest-first, optional Sign-In button in header)
+  if (!state.onboardingCompleted || state.plan.length === 0) {
+    return (
+      <Onboarding
+        initialLayout={state.layout}
+        soundEnabled={state.preferences.soundEnabled}
+        authUser={authUser}
+        authNotice={authNotice}
+        onSignIn={handleSignIn}
+        onComplete={handleCompleteOnboarding}
+      />
+    );
+  }
+
+  // View 2: Interactive Typing Engine
+  if (activeLesson) {
+    return (
+      <TypingEngine
+        key={activeLesson.id}
+        lesson={activeLesson}
+        layout={state.layout}
+        preferences={state.preferences}
+        hasNextLesson={Boolean(nextLessonAfterActive)}
+        onUpdatePreferences={handleUpdatePreferences}
+        onCompleteLesson={handleCompleteLesson}
+        onNextLesson={() => {
+          if (nextLessonAfterActive) {
+            setActiveLesson(nextLessonAfterActive);
+          } else {
+            setActiveLesson(null);
+          }
         }}
-        profile={profile}
-        isAuthenticated={Boolean(firebaseUser)}
-        authLoading={authLoading}
-        onGoogleLogin={handleGoogleLogin}
-        onLogout={handleLogout}
-        onChangeLayout={(layout: KeyboardLayoutId) => updatePreferences({ preferredLayout: layout })}
+        onBackToPath={() => setActiveLesson(null)}
+      />
+    );
+  }
+
+  // View 3: Personalized Learning Path Dashboard + Settings Modal
+  return (
+    <>
+      <LearningPath
+        state={state}
+        authUser={authUser}
+        syncStatus={syncStatus}
+        authNotice={authNotice}
+        onSignIn={handleSignIn}
+        onStartLesson={(lesson) => setActiveLesson(lesson)}
+        onStartWeakKeyDrill={handleStartWeakKeyDrill}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      {authError && (
-        <div className="max-w-6xl mx-auto w-full px-4 pt-3">
-          <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-2.5 text-xs font-medium flex items-center justify-between">
-            <span>{authError}</span>
-            <button onClick={() => setAuthError(null)} className="font-bold ml-4 cursor-pointer">
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
-
-      {!firebaseUser && !authLoading && (
-        <div className="max-w-6xl mx-auto w-full px-4 pt-3">
-          <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-2 text-xs text-stone-700 flex flex-wrap items-center justify-between gap-2">
-            <span>
-              Du übst aktuell im <strong>Gast-Modus</strong> (lokal gespeichert). Melde dich mit
-              Google an, um deinen Fortschritt in der Cloud zu sichern.
-            </span>
-            <button
-              onClick={handleGoogleLogin}
-              className="font-bold text-blue-700 underline hover:text-blue-900 cursor-pointer"
-            >
-              Jetzt mit Google anmelden
-            </button>
-          </div>
-        </div>
-      )}
-
-      <main className="flex-1 max-w-6xl mx-auto w-full px-4 py-6">
-        {activeTab === 'curriculum' && activeLesson ? (
-          <TypingArena
-            title={`Lektion ${activeLesson.order}: ${activeLesson.title}`}
-            subtitle={activeLesson.subtitle}
-            text={getLessonText(activeLesson, profile.preferredLayout)}
-            targetWpm={activeLesson.targetWpm}
-            minAccuracy={activeLesson.minAccuracy}
-            layoutId={profile.preferredLayout}
-            soundEnabled={profile.soundEnabled}
-            showKeyboard={profile.showKeyboard}
-            showHands={profile.showHands}
-            onToggleSound={() => updatePreferences({ soundEnabled: !profile.soundEnabled })}
-            onToggleKeyboard={() => updatePreferences({ showKeyboard: !profile.showKeyboard })}
-            onToggleHands={() => updatePreferences({ showHands: !profile.showHands })}
-            onComplete={(res) =>
-              handleTypingComplete(res, activeLesson.id, `Lektion ${activeLesson.order}: ${activeLesson.title}`)
-            }
-            onBack={() => setActiveLesson(null)}
-            hasNextLesson={Boolean(nextLesson)}
-            onNextLesson={() => nextLesson && setActiveLesson(nextLesson)}
+      <AnimatePresence>
+        {settingsOpen && (
+          <SettingsModal
+            state={state}
+            authUser={authUser}
+            syncStatus={syncStatus}
+            authNotice={authNotice}
+            onSignIn={handleSignIn}
+            onSignOut={handleSignOut}
+            onClose={() => setSettingsOpen(false)}
+            onChangeLayout={handleChangeLayout}
+            onChangeDailyMinutes={handleChangeDailyMinutes}
+            onUpdatePreferences={handleUpdatePreferences}
+            onImportState={handleImportState}
+            onRetakeQuiz={handleRetakeQuiz}
+            onResetAll={handleResetAll}
           />
-        ) : activeTab === 'curriculum' ? (
-          <CurriculumMap
-            progressMap={lessonsProgress}
-            unlockAll={unlockAll}
-            onToggleUnlockAll={() => setUnlockAll((u) => !u)}
-            onSelectLesson={(lesson) => setActiveLesson(lesson)}
-          />
-        ) : activeTab === 'adaptive' ? (
-          <AdaptiveTrainer
-            keyStats={keyStats}
-            layoutId={profile.preferredLayout}
-            soundEnabled={profile.soundEnabled}
-            showKeyboard={profile.showKeyboard}
-            showHands={profile.showHands}
-            onToggleSound={() => updatePreferences({ soundEnabled: !profile.soundEnabled })}
-            onToggleKeyboard={() => updatePreferences({ showKeyboard: !profile.showKeyboard })}
-            onToggleHands={() => updatePreferences({ showHands: !profile.showHands })}
-            onComplete={(res, label) => handleTypingComplete(res, 'adaptive', label)}
-          />
-        ) : activeTab === 'speed' ? (
-          <SpeedTest
-            layoutId={profile.preferredLayout}
-            soundEnabled={profile.soundEnabled}
-            showKeyboard={profile.showKeyboard}
-            showHands={profile.showHands}
-            onToggleSound={() => updatePreferences({ soundEnabled: !profile.soundEnabled })}
-            onToggleKeyboard={() => updatePreferences({ showKeyboard: !profile.showKeyboard })}
-            onToggleHands={() => updatePreferences({ showHands: !profile.showHands })}
-            onComplete={(res, label) => handleTypingComplete(res, 'speed-test', label)}
-          />
-        ) : (
-          <StatsDashboard profile={profile} keyStats={keyStats} sessions={sessions} />
         )}
-      </main>
-
-      {/* Legal Footer */}
-      <footer className="border-t-2 border-stone-200 bg-white py-4 px-4 text-xs text-stone-500">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          <div>
-            © {new Date().getFullYear()} TippMeister — 10-Finger-System lernen (Schweiz / revDSG)
-          </div>
-          <div className="flex flex-wrap items-center gap-4 font-semibold">
-            <button
-              onClick={() => setLegalModalTab('privacy')}
-              className="hover:text-blue-600 transition cursor-pointer"
-            >
-              Datenschutzerklärung
-            </button>
-            <button
-              onClick={() => setLegalModalTab('imprint')}
-              className="hover:text-blue-600 transition cursor-pointer"
-            >
-              Impressum
-            </button>
-            <button
-              onClick={() => setLegalModalTab('data')}
-              className="hover:text-blue-600 transition cursor-pointer"
-            >
-              Daten exportieren / Konto löschen
-            </button>
-          </div>
-        </div>
-      </footer>
-
-      {legalModalTab && (
-        <LegalModal
-          initialTab={legalModalTab}
-          isAuthenticated={Boolean(firebaseUser)}
-          onClose={() => setLegalModalTab(null)}
-          onExportData={handleExportData}
-          onDeleteAccount={handleDeleteAccount}
-        />
-      )}
-
-      {!hasConsent && (
-        <CookieConsentBanner
-          onAccept={handleAcceptConsent}
-          onOpenPrivacy={() => setLegalModalTab('privacy')}
-        />
-      )}
-    </div>
+      </AnimatePresence>
+    </>
   );
 }
 

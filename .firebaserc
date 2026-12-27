@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "tippmeister-ch-2026"
+    "default": "keycraft-typing",
+    "production": "keycraft-typing"
   }
 }

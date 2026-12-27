@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://keycraft-typing.web.app/sitemap.xml

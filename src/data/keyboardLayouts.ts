@@ -1,317 +1,362 @@
-import { FingerId, KeyDef, KeyboardLayoutId } from '../types/typing';
+import type { FingerId, KeyboardLayoutConfig, KeyboardLayoutId, KeyDef } from '../types';
 
-export const FINGER_COLORS: Record<
+export const FINGER_INFO: Record<
   FingerId,
-  { bg: string; border: string; text: string; activeBg: string; label: string; hex: string }
+  { name: string; shortName: string; hand: 'left' | 'right' | 'both'; color: string; border: string }
 > = {
-  'left-pinky': {
-    bg: 'bg-rose-50',
-    border: 'border-rose-300',
-    text: 'text-rose-800',
-    activeBg: 'bg-rose-500 text-white border-rose-600',
-    label: 'Kleiner Finger links',
-    hex: '#f43f5e',
+  L_PINKY: {
+    name: 'Left Pinky',
+    shortName: 'L Pinky',
+    hand: 'left',
+    color: '#D97757',
+    border: '#B0573B',
   },
-  'left-ring': {
-    bg: 'bg-amber-50',
-    border: 'border-amber-300',
-    text: 'text-amber-800',
-    activeBg: 'bg-amber-500 text-white border-amber-600',
-    label: 'Ringfinger links',
-    hex: '#f59e0b',
+  L_RING: {
+    name: 'Left Ring',
+    shortName: 'L Ring',
+    hand: 'left',
+    color: '#E0B15A',
+    border: '#A87F32',
   },
-  'left-middle': {
-    bg: 'bg-emerald-50',
-    border: 'border-emerald-300',
-    text: 'text-emerald-800',
-    activeBg: 'bg-emerald-500 text-white border-emerald-600',
-    label: 'Mittelfinger links',
-    hex: '#10b981',
+  L_MIDDLE: {
+    name: 'Left Middle',
+    shortName: 'L Mid',
+    hand: 'left',
+    color: '#6B9E5E',
+    border: '#49733E',
   },
-  'left-index': {
-    bg: 'bg-sky-50',
-    border: 'border-sky-300',
-    text: 'text-sky-800',
-    activeBg: 'bg-sky-500 text-white border-sky-600',
-    label: 'Zeigefinger links',
-    hex: '#0ea5e9',
+  L_INDEX: {
+    name: 'Left Index',
+    shortName: 'L Index',
+    hand: 'left',
+    color: '#6E9EC9',
+    border: '#49749C',
   },
-  thumb: {
-    bg: 'bg-violet-50',
-    border: 'border-violet-300',
-    text: 'text-violet-800',
-    activeBg: 'bg-violet-500 text-white border-violet-600',
-    label: 'Daumen (Leertaste)',
-    hex: '#8b5cf6',
+  THUMB: {
+    name: 'Either Thumb',
+    shortName: 'Thumb',
+    hand: 'both',
+    color: '#C28A7A',
+    border: '#8F6052',
   },
-  'right-index': {
-    bg: 'bg-cyan-50',
-    border: 'border-cyan-300',
-    text: 'text-cyan-800',
-    activeBg: 'bg-cyan-500 text-white border-cyan-600',
-    label: 'Zeigefinger rechts',
-    hex: '#06b6d4',
+  R_INDEX: {
+    name: 'Right Index',
+    shortName: 'R Index',
+    hand: 'right',
+    color: '#6E9EC9',
+    border: '#49749C',
   },
-  'right-middle': {
-    bg: 'bg-teal-50',
-    border: 'border-teal-300',
-    text: 'text-teal-800',
-    activeBg: 'bg-teal-500 text-white border-teal-600',
-    label: 'Mittelfinger rechts',
-    hex: '#14b8a6',
+  R_MIDDLE: {
+    name: 'Right Middle',
+    shortName: 'R Mid',
+    hand: 'right',
+    color: '#6B9E5E',
+    border: '#49733E',
   },
-  'right-ring': {
-    bg: 'bg-orange-50',
-    border: 'border-orange-300',
-    text: 'text-orange-800',
-    activeBg: 'bg-orange-500 text-white border-orange-600',
-    label: 'Ringfinger rechts',
-    hex: '#f97316',
+  R_RING: {
+    name: 'Right Ring',
+    shortName: 'R Ring',
+    hand: 'right',
+    color: '#E0B15A',
+    border: '#A87F32',
   },
-  'right-pinky': {
-    bg: 'bg-pink-50',
-    border: 'border-pink-300',
-    text: 'text-pink-800',
-    activeBg: 'bg-pink-500 text-white border-pink-600',
-    label: 'Kleiner Finger rechts',
-    hex: '#ec4899',
+  R_PINKY: {
+    name: 'Right Pinky',
+    shortName: 'R Pinky',
+    hand: 'right',
+    color: '#D97757',
+    border: '#B0573B',
   },
 };
 
-export const LAYOUT_LABELS: Record<KeyboardLayoutId, { name: string; short: string; flag: string }> = {
-  'de-qwertz': { name: 'Deutsch (QWERTZ)', short: 'DE QWERTZ', flag: '🇩🇪' },
-  'ch-qwertz': { name: 'Schweiz (QWERTZ)', short: 'CH QWERTZ', flag: '🇨🇭' },
-  'en-qwerty': { name: 'Englisch (QWERTY)', short: 'EN QWERTY', flag: '🇬🇧' },
+export const KEYBOARD_LAYOUTS: Record<KeyboardLayoutId, KeyboardLayoutConfig> = {
+  CH: {
+    id: 'CH',
+    name: 'QWERTZ (Swiss / CH)',
+    shortName: 'CH QWERTZ',
+    subtitle: 'Swiss standard with é/ö, à/ä, è/ü, and ç',
+    specialKeysPreview: ['é/ö', 'à/ä', 'è/ü', 'ç', 'Z↔Y'],
+    homeRowKeys: ['a', 's', 'd', 'f', 'j', 'k', 'l', 'ö'],
+    rows: [
+      [
+        { id: 'ch-sec', label: '§', shiftLabel: '°', code: 'Backquote', finger: 'L_PINKY' },
+        { id: 'ch-1', label: '1', shiftLabel: '+', code: 'Digit1', finger: 'L_PINKY' },
+        { id: 'ch-2', label: '2', shiftLabel: '"', code: 'Digit2', finger: 'L_RING' },
+        { id: 'ch-3', label: '3', shiftLabel: '*', code: 'Digit3', finger: 'L_MIDDLE' },
+        { id: 'ch-4', label: '4', shiftLabel: 'ç', code: 'Digit4', finger: 'L_INDEX' },
+        { id: 'ch-5', label: '5', shiftLabel: '%', code: 'Digit5', finger: 'L_INDEX' },
+        { id: 'ch-6', label: '6', shiftLabel: '&', code: 'Digit6', finger: 'R_INDEX' },
+        { id: 'ch-7', label: '7', shiftLabel: '/', code: 'Digit7', finger: 'R_INDEX' },
+        { id: 'ch-8', label: '8', shiftLabel: '(', code: 'Digit8', finger: 'R_MIDDLE' },
+        { id: 'ch-9', label: '9', shiftLabel: ')', code: 'Digit9', finger: 'R_RING' },
+        { id: 'ch-0', label: '0', shiftLabel: '=', code: 'Digit0', finger: 'R_PINKY' },
+        { id: 'ch-apo', label: "'", shiftLabel: '?', code: 'Minus', finger: 'R_PINKY' },
+        { id: 'ch-car', label: '^', shiftLabel: '`', code: 'Equal', finger: 'R_PINKY' },
+        { id: 'ch-bs', label: '⌫', code: 'Backspace', finger: 'R_PINKY', width: 1.8, isModifier: true, modifierType: 'backspace' },
+      ],
+      [
+        { id: 'ch-tab', label: 'TAB', code: 'Tab', finger: 'L_PINKY', width: 1.4, isModifier: true, modifierType: 'tab' },
+        { id: 'ch-q', label: 'q', shiftLabel: 'Q', code: 'KeyQ', finger: 'L_PINKY' },
+        { id: 'ch-w', label: 'w', shiftLabel: 'W', code: 'KeyW', finger: 'L_RING' },
+        { id: 'ch-e', label: 'e', shiftLabel: 'E', code: 'KeyE', finger: 'L_MIDDLE' },
+        { id: 'ch-r', label: 'r', shiftLabel: 'R', code: 'KeyR', finger: 'L_INDEX' },
+        { id: 'ch-t', label: 't', shiftLabel: 'T', code: 'KeyT', finger: 'L_INDEX' },
+        { id: 'ch-z', label: 'z', shiftLabel: 'Z', code: 'KeyY', finger: 'R_INDEX' },
+        { id: 'ch-u', label: 'u', shiftLabel: 'U', code: 'KeyU', finger: 'R_INDEX' },
+        { id: 'ch-i', label: 'i', shiftLabel: 'I', code: 'KeyI', finger: 'R_MIDDLE' },
+        { id: 'ch-o', label: 'o', shiftLabel: 'O', code: 'KeyO', finger: 'R_RING' },
+        { id: 'ch-p', label: 'p', shiftLabel: 'P', code: 'KeyP', finger: 'R_PINKY' },
+        { id: 'ch-ue', label: 'ü', shiftLabel: 'è', code: 'BracketLeft', finger: 'R_PINKY' },
+        { id: 'ch-uml', label: '¨', shiftLabel: '!', code: 'BracketRight', finger: 'R_PINKY' },
+        { id: 'ch-ent', label: '↵', code: 'Enter', finger: 'R_PINKY', width: 1.4, isModifier: true, modifierType: 'enter' },
+      ],
+      [
+        { id: 'ch-caps', label: 'CAPS', code: 'CapsLock', finger: 'L_PINKY', width: 1.7, isModifier: true, modifierType: 'caps' },
+        { id: 'ch-a', label: 'a', shiftLabel: 'A', code: 'KeyA', finger: 'L_PINKY' },
+        { id: 'ch-s', label: 's', shiftLabel: 'S', code: 'KeyS', finger: 'L_RING' },
+        { id: 'ch-d', label: 'd', shiftLabel: 'D', code: 'KeyD', finger: 'L_MIDDLE' },
+        { id: 'ch-f', label: 'f', shiftLabel: 'F', code: 'KeyF', finger: 'L_INDEX', isHomeBump: true },
+        { id: 'ch-g', label: 'g', shiftLabel: 'G', code: 'KeyG', finger: 'L_INDEX' },
+        { id: 'ch-h', label: 'h', shiftLabel: 'H', code: 'KeyH', finger: 'R_INDEX' },
+        { id: 'ch-j', label: 'j', shiftLabel: 'J', code: 'KeyJ', finger: 'R_INDEX', isHomeBump: true },
+        { id: 'ch-k', label: 'k', shiftLabel: 'K', code: 'KeyK', finger: 'R_MIDDLE' },
+        { id: 'ch-l', label: 'l', shiftLabel: 'L', code: 'KeyL', finger: 'R_RING' },
+        { id: 'ch-oe', label: 'ö', shiftLabel: 'é', code: 'Semicolon', finger: 'R_PINKY' },
+        { id: 'ch-ae', label: 'ä', shiftLabel: 'à', code: 'Quote', finger: 'R_PINKY' },
+        { id: 'ch-dol', label: '$', shiftLabel: '£', code: 'Backslash', finger: 'R_PINKY' },
+      ],
+      [
+        { id: 'ch-lsh', label: 'SHIFT', code: 'ShiftLeft', finger: 'L_PINKY', width: 1.35, isModifier: true, modifierType: 'shift-left' },
+        { id: 'ch-lt', label: '<', shiftLabel: '>', code: 'IntlBackslash', finger: 'L_PINKY' },
+        { id: 'ch-y', label: 'y', shiftLabel: 'Y', code: 'KeyZ', finger: 'L_PINKY' },
+        { id: 'ch-x', label: 'x', shiftLabel: 'X', code: 'KeyX', finger: 'L_RING' },
+        { id: 'ch-c', label: 'c', shiftLabel: 'C', code: 'KeyC', finger: 'L_MIDDLE' },
+        { id: 'ch-v', label: 'v', shiftLabel: 'V', code: 'KeyV', finger: 'L_INDEX' },
+        { id: 'ch-b', label: 'b', shiftLabel: 'B', code: 'KeyB', finger: 'L_INDEX' },
+        { id: 'ch-n', label: 'n', shiftLabel: 'N', code: 'KeyN', finger: 'R_INDEX' },
+        { id: 'ch-m', label: 'm', shiftLabel: 'M', code: 'KeyM', finger: 'R_INDEX' },
+        { id: 'ch-com', label: ',', shiftLabel: ';', code: 'Comma', finger: 'R_MIDDLE' },
+        { id: 'ch-dot', label: '.', shiftLabel: ':', code: 'Period', finger: 'R_RING' },
+        { id: 'ch-min', label: '-', shiftLabel: '_', code: 'Slash', finger: 'R_PINKY' },
+        { id: 'ch-rsh', label: 'SHIFT', code: 'ShiftRight', finger: 'R_PINKY', width: 2.35, isModifier: true, modifierType: 'shift-right' },
+      ],
+      [
+        { id: 'ch-space', label: 'SPACE', code: 'Space', finger: 'THUMB', width: 6.5, isModifier: true, modifierType: 'space' },
+      ],
+    ],
+  },
+
+  DE: {
+    id: 'DE',
+    name: 'QWERTZ (German / DE)',
+    shortName: 'DE QWERTZ',
+    subtitle: 'German standard with ö, ä, ü, and ß',
+    specialKeysPreview: ['ö', 'ä', 'ü', 'ß', 'Z↔Y'],
+    homeRowKeys: ['a', 's', 'd', 'f', 'j', 'k', 'l', 'ö'],
+    rows: [
+      [
+        { id: 'de-car', label: '^', shiftLabel: '°', code: 'Backquote', finger: 'L_PINKY' },
+        { id: 'de-1', label: '1', shiftLabel: '!', code: 'Digit1', finger: 'L_PINKY' },
+        { id: 'de-2', label: '2', shiftLabel: '"', code: 'Digit2', finger: 'L_RING' },
+        { id: 'de-3', label: '3', shiftLabel: '§', code: 'Digit3', finger: 'L_MIDDLE' },
+        { id: 'de-4', label: '4', shiftLabel: '$', code: 'Digit4', finger: 'L_INDEX' },
+        { id: 'de-5', label: '5', shiftLabel: '%', code: 'Digit5', finger: 'L_INDEX' },
+        { id: 'de-6', label: '6', shiftLabel: '&', code: 'Digit6', finger: 'R_INDEX' },
+        { id: 'de-7', label: '7', shiftLabel: '/', code: 'Digit7', finger: 'R_INDEX' },
+        { id: 'de-8', label: '8', shiftLabel: '(', code: 'Digit8', finger: 'R_MIDDLE' },
+        { id: 'de-9', label: '9', shiftLabel: ')', code: 'Digit9', finger: 'R_RING' },
+        { id: 'de-0', label: '0', shiftLabel: '=', code: 'Digit0', finger: 'R_PINKY' },
+        { id: 'de-ss', label: 'ß', shiftLabel: '?', code: 'Minus', finger: 'R_PINKY' },
+        { id: 'de-acu', label: '´', shiftLabel: '`', code: 'Equal', finger: 'R_PINKY' },
+        { id: 'de-bs', label: '⌫', code: 'Backspace', finger: 'R_PINKY', width: 1.8, isModifier: true, modifierType: 'backspace' },
+      ],
+      [
+        { id: 'de-tab', label: 'TAB', code: 'Tab', finger: 'L_PINKY', width: 1.4, isModifier: true, modifierType: 'tab' },
+        { id: 'de-q', label: 'q', shiftLabel: 'Q', code: 'KeyQ', finger: 'L_PINKY' },
+        { id: 'de-w', label: 'w', shiftLabel: 'W', code: 'KeyW', finger: 'L_RING' },
+        { id: 'de-e', label: 'e', shiftLabel: 'E', code: 'KeyE', finger: 'L_MIDDLE' },
+        { id: 'de-r', label: 'r', shiftLabel: 'R', code: 'KeyR', finger: 'L_INDEX' },
+        { id: 'de-t', label: 't', shiftLabel: 'T', code: 'KeyT', finger: 'L_INDEX' },
+        { id: 'de-z', label: 'z', shiftLabel: 'Z', code: 'KeyY', finger: 'R_INDEX' },
+        { id: 'de-u', label: 'u', shiftLabel: 'U', code: 'KeyU', finger: 'R_INDEX' },
+        { id: 'de-i', label: 'i', shiftLabel: 'I', code: 'KeyI', finger: 'R_MIDDLE' },
+        { id: 'de-o', label: 'o', shiftLabel: 'O', code: 'KeyO', finger: 'R_RING' },
+        { id: 'de-p', label: 'p', shiftLabel: 'P', code: 'KeyP', finger: 'R_PINKY' },
+        { id: 'de-ue', label: 'ü', shiftLabel: 'Ü', code: 'BracketLeft', finger: 'R_PINKY' },
+        { id: 'de-pls', label: '+', shiftLabel: '*', code: 'BracketRight', finger: 'R_PINKY' },
+        { id: 'de-ent', label: '↵', code: 'Enter', finger: 'R_PINKY', width: 1.4, isModifier: true, modifierType: 'enter' },
+      ],
+      [
+        { id: 'de-caps', label: 'CAPS', code: 'CapsLock', finger: 'L_PINKY', width: 1.7, isModifier: true, modifierType: 'caps' },
+        { id: 'de-a', label: 'a', shiftLabel: 'A', code: 'KeyA', finger: 'L_PINKY' },
+        { id: 'de-s', label: 's', shiftLabel: 'S', code: 'KeyS', finger: 'L_RING' },
+        { id: 'de-d', label: 'd', shiftLabel: 'D', code: 'KeyD', finger: 'L_MIDDLE' },
+        { id: 'de-f', label: 'f', shiftLabel: 'F', code: 'KeyF', finger: 'L_INDEX', isHomeBump: true },
+        { id: 'de-g', label: 'g', shiftLabel: 'G', code: 'KeyG', finger: 'L_INDEX' },
+        { id: 'de-h', label: 'h', shiftLabel: 'H', code: 'KeyH', finger: 'R_INDEX' },
+        { id: 'de-j', label: 'j', shiftLabel: 'J', code: 'KeyJ', finger: 'R_INDEX', isHomeBump: true },
+        { id: 'de-k', label: 'k', shiftLabel: 'K', code: 'KeyK', finger: 'R_MIDDLE' },
+        { id: 'de-l', label: 'l', shiftLabel: 'L', code: 'KeyL', finger: 'R_RING' },
+        { id: 'de-oe', label: 'ö', shiftLabel: 'Ö', code: 'Semicolon', finger: 'R_PINKY' },
+        { id: 'de-ae', label: 'ä', shiftLabel: 'Ä', code: 'Quote', finger: 'R_PINKY' },
+        { id: 'de-hsh', label: '#', shiftLabel: "'", code: 'Backslash', finger: 'R_PINKY' },
+      ],
+      [
+        { id: 'de-lsh', label: 'SHIFT', code: 'ShiftLeft', finger: 'L_PINKY', width: 1.35, isModifier: true, modifierType: 'shift-left' },
+        { id: 'de-lt', label: '<', shiftLabel: '>', code: 'IntlBackslash', finger: 'L_PINKY' },
+        { id: 'de-y', label: 'y', shiftLabel: 'Y', code: 'KeyZ', finger: 'L_PINKY' },
+        { id: 'de-x', label: 'x', shiftLabel: 'X', code: 'KeyX', finger: 'L_RING' },
+        { id: 'de-c', label: 'c', shiftLabel: 'C', code: 'KeyC', finger: 'L_MIDDLE' },
+        { id: 'de-v', label: 'v', shiftLabel: 'V', code: 'KeyV', finger: 'L_INDEX' },
+        { id: 'de-b', label: 'b', shiftLabel: 'B', code: 'KeyB', finger: 'L_INDEX' },
+        { id: 'de-n', label: 'n', shiftLabel: 'N', code: 'KeyN', finger: 'R_INDEX' },
+        { id: 'de-m', label: 'm', shiftLabel: 'M', code: 'KeyM', finger: 'R_INDEX' },
+        { id: 'de-com', label: ',', shiftLabel: ';', code: 'Comma', finger: 'R_MIDDLE' },
+        { id: 'de-dot', label: '.', shiftLabel: ':', code: 'Period', finger: 'R_RING' },
+        { id: 'de-min', label: '-', shiftLabel: '_', code: 'Slash', finger: 'R_PINKY' },
+        { id: 'de-rsh', label: 'SHIFT', code: 'ShiftRight', finger: 'R_PINKY', width: 2.35, isModifier: true, modifierType: 'shift-right' },
+      ],
+      [
+        { id: 'de-space', label: 'SPACE', code: 'Space', finger: 'THUMB', width: 6.5, isModifier: true, modifierType: 'space' },
+      ],
+    ],
+  },
+
+  US: {
+    id: 'US',
+    name: 'QWERTY (US / International)',
+    shortName: 'US QWERTY',
+    subtitle: 'Standard US layout with ; \' [ ] / symbols',
+    specialKeysPreview: [';', "'", '[ ]', '/', 'Y↔Z'],
+    homeRowKeys: ['a', 's', 'd', 'f', 'j', 'k', 'l', ';'],
+    rows: [
+      [
+        { id: 'us-grv', label: '`', shiftLabel: '~', code: 'Backquote', finger: 'L_PINKY' },
+        { id: 'us-1', label: '1', shiftLabel: '!', code: 'Digit1', finger: 'L_PINKY' },
+        { id: 'us-2', label: '2', shiftLabel: '@', code: 'Digit2', finger: 'L_RING' },
+        { id: 'us-3', label: '3', shiftLabel: '#', code: 'Digit3', finger: 'L_MIDDLE' },
+        { id: 'us-4', label: '4', shiftLabel: '$', code: 'Digit4', finger: 'L_INDEX' },
+        { id: 'us-5', label: '5', shiftLabel: '%', code: 'Digit5', finger: 'L_INDEX' },
+        { id: 'us-6', label: '6', shiftLabel: '^', code: 'Digit6', finger: 'R_INDEX' },
+        { id: 'us-7', label: '7', shiftLabel: '&', code: 'Digit7', finger: 'R_INDEX' },
+        { id: 'us-8', label: '8', shiftLabel: '*', code: 'Digit8', finger: 'R_MIDDLE' },
+        { id: 'us-9', label: '9', shiftLabel: '(', code: 'Digit9', finger: 'R_RING' },
+        { id: 'us-0', label: '0', shiftLabel: ')', code: 'Digit0', finger: 'R_PINKY' },
+        { id: 'us-min', label: '-', shiftLabel: '_', code: 'Minus', finger: 'R_PINKY' },
+        { id: 'us-eq', label: '=', shiftLabel: '+', code: 'Equal', finger: 'R_PINKY' },
+        { id: 'us-bs', label: '⌫', code: 'Backspace', finger: 'R_PINKY', width: 1.8, isModifier: true, modifierType: 'backspace' },
+      ],
+      [
+        { id: 'us-tab', label: 'TAB', code: 'Tab', finger: 'L_PINKY', width: 1.4, isModifier: true, modifierType: 'tab' },
+        { id: 'us-q', label: 'q', shiftLabel: 'Q', code: 'KeyQ', finger: 'L_PINKY' },
+        { id: 'us-w', label: 'w', shiftLabel: 'W', code: 'KeyW', finger: 'L_RING' },
+        { id: 'us-e', label: 'e', shiftLabel: 'E', code: 'KeyE', finger: 'L_MIDDLE' },
+        { id: 'us-r', label: 'r', shiftLabel: 'R', code: 'KeyR', finger: 'L_INDEX' },
+        { id: 'us-t', label: 't', shiftLabel: 'T', code: 'KeyT', finger: 'L_INDEX' },
+        { id: 'us-y', label: 'y', shiftLabel: 'Y', code: 'KeyY', finger: 'R_INDEX' },
+        { id: 'us-u', label: 'u', shiftLabel: 'U', code: 'KeyU', finger: 'R_INDEX' },
+        { id: 'us-i', label: 'i', shiftLabel: 'I', code: 'KeyI', finger: 'R_MIDDLE' },
+        { id: 'us-o', label: 'o', shiftLabel: 'O', code: 'KeyO', finger: 'R_RING' },
+        { id: 'us-p', label: 'p', shiftLabel: 'P', code: 'KeyP', finger: 'R_PINKY' },
+        { id: 'us-lbr', label: '[', shiftLabel: '{', code: 'BracketLeft', finger: 'R_PINKY' },
+        { id: 'us-rbr', label: ']', shiftLabel: '}', code: 'BracketRight', finger: 'R_PINKY' },
+        { id: 'us-bsl', label: '\\', shiftLabel: '|', code: 'Backslash', finger: 'R_PINKY', width: 1.4 },
+      ],
+      [
+        { id: 'us-caps', label: 'CAPS', code: 'CapsLock', finger: 'L_PINKY', width: 1.7, isModifier: true, modifierType: 'caps' },
+        { id: 'us-a', label: 'a', shiftLabel: 'A', code: 'KeyA', finger: 'L_PINKY' },
+        { id: 'us-s', label: 's', shiftLabel: 'S', code: 'KeyS', finger: 'L_RING' },
+        { id: 'us-d', label: 'd', shiftLabel: 'D', code: 'KeyD', finger: 'L_MIDDLE' },
+        { id: 'us-f', label: 'f', shiftLabel: 'F', code: 'KeyF', finger: 'L_INDEX', isHomeBump: true },
+        { id: 'us-g', label: 'g', shiftLabel: 'G', code: 'KeyG', finger: 'L_INDEX' },
+        { id: 'us-h', label: 'h', shiftLabel: 'H', code: 'KeyH', finger: 'R_INDEX' },
+        { id: 'us-j', label: 'j', shiftLabel: 'J', code: 'KeyJ', finger: 'R_INDEX', isHomeBump: true },
+        { id: 'us-k', label: 'k', shiftLabel: 'K', code: 'KeyK', finger: 'R_MIDDLE' },
+        { id: 'us-l', label: 'l', shiftLabel: 'L', code: 'KeyL', finger: 'R_RING' },
+        { id: 'us-sem', label: ';', shiftLabel: ':', code: 'Semicolon', finger: 'R_PINKY' },
+        { id: 'us-apo', label: "'", shiftLabel: '"', code: 'Quote', finger: 'R_PINKY' },
+        { id: 'us-ent', label: '↵', code: 'Enter', finger: 'R_PINKY', width: 2.1, isModifier: true, modifierType: 'enter' },
+      ],
+      [
+        { id: 'us-lsh', label: 'SHIFT', code: 'ShiftLeft', finger: 'L_PINKY', width: 2.35, isModifier: true, modifierType: 'shift-left' },
+        { id: 'us-z', label: 'z', shiftLabel: 'Z', code: 'KeyZ', finger: 'L_PINKY' },
+        { id: 'us-x', label: 'x', shiftLabel: 'X', code: 'KeyX', finger: 'L_RING' },
+        { id: 'us-c', label: 'c', shiftLabel: 'C', code: 'KeyC', finger: 'L_MIDDLE' },
+        { id: 'us-v', label: 'v', shiftLabel: 'V', code: 'KeyV', finger: 'L_INDEX' },
+        { id: 'us-b', label: 'b', shiftLabel: 'B', code: 'KeyB', finger: 'L_INDEX' },
+        { id: 'us-n', label: 'n', shiftLabel: 'N', code: 'KeyN', finger: 'R_INDEX' },
+        { id: 'us-m', label: 'm', shiftLabel: 'M', code: 'KeyM', finger: 'R_INDEX' },
+        { id: 'us-com', label: ',', shiftLabel: '<', code: 'Comma', finger: 'R_MIDDLE' },
+        { id: 'us-dot', label: '.', shiftLabel: '>', code: 'Period', finger: 'R_RING' },
+        { id: 'us-sls', label: '/', shiftLabel: '?', code: 'Slash', finger: 'R_PINKY' },
+        { id: 'us-rsh', label: 'SHIFT', code: 'ShiftRight', finger: 'R_PINKY', width: 2.35, isModifier: true, modifierType: 'shift-right' },
+      ],
+      [
+        { id: 'us-space', label: 'SPACE', code: 'Space', finger: 'THUMB', width: 6.5, isModifier: true, modifierType: 'space' },
+      ],
+    ],
+  },
 };
 
-const DE_QWERTZ_ROWS: KeyDef[][] = [
-  [
-    { id: 'de-caret', label: '^', shiftLabel: '°', code: 'Backquote', finger: 'left-pinky' },
-    { id: 'de-1', label: '1', shiftLabel: '!', code: 'Digit1', finger: 'left-pinky' },
-    { id: 'de-2', label: '2', shiftLabel: '"', code: 'Digit2', finger: 'left-ring' },
-    { id: 'de-3', label: '3', shiftLabel: '§', code: 'Digit3', finger: 'left-middle' },
-    { id: 'de-4', label: '4', shiftLabel: '$', code: 'Digit4', finger: 'left-index' },
-    { id: 'de-5', label: '5', shiftLabel: '%', code: 'Digit5', finger: 'left-index' },
-    { id: 'de-6', label: '6', shiftLabel: '&', code: 'Digit6', finger: 'right-index' },
-    { id: 'de-7', label: '7', shiftLabel: '/', code: 'Digit7', finger: 'right-index' },
-    { id: 'de-8', label: '8', shiftLabel: '(', code: 'Digit8', finger: 'right-middle' },
-    { id: 'de-9', label: '9', shiftLabel: ')', code: 'Digit9', finger: 'right-ring' },
-    { id: 'de-0', label: '0', shiftLabel: '=', code: 'Digit0', finger: 'right-pinky' },
-    { id: 'de-ss', label: 'ß', shiftLabel: '?', code: 'Minus', finger: 'right-pinky' },
-    { id: 'de-bksp', label: '⌫', code: 'Backspace', finger: 'right-pinky', width: 2 },
-  ],
-  [
-    { id: 'de-tab', label: 'Tab', code: 'Tab', finger: 'left-pinky', width: 1.5 },
-    { id: 'de-q', label: 'q', shiftLabel: 'Q', code: 'KeyQ', finger: 'left-pinky' },
-    { id: 'de-w', label: 'w', shiftLabel: 'W', code: 'KeyW', finger: 'left-ring' },
-    { id: 'de-e', label: 'e', shiftLabel: 'E', code: 'KeyE', finger: 'left-middle' },
-    { id: 'de-r', label: 'r', shiftLabel: 'R', code: 'KeyR', finger: 'left-index' },
-    { id: 'de-t', label: 't', shiftLabel: 'T', code: 'KeyT', finger: 'left-index' },
-    { id: 'de-z', label: 'z', shiftLabel: 'Z', code: 'KeyY', finger: 'right-index' },
-    { id: 'de-u', label: 'u', shiftLabel: 'U', code: 'KeyU', finger: 'right-index' },
-    { id: 'de-i', label: 'i', shiftLabel: 'I', code: 'KeyI', finger: 'right-middle' },
-    { id: 'de-o', label: 'o', shiftLabel: 'O', code: 'KeyO', finger: 'right-ring' },
-    { id: 'de-p', label: 'p', shiftLabel: 'P', code: 'KeyP', finger: 'right-pinky' },
-    { id: 'de-ue', label: 'ü', shiftLabel: 'Ü', code: 'BracketLeft', finger: 'right-pinky' },
-    { id: 'de-plus', label: '+', shiftLabel: '*', code: 'BracketRight', finger: 'right-pinky', width: 1.5 },
-  ],
-  [
-    { id: 'de-caps', label: 'Caps', code: 'CapsLock', finger: 'left-pinky', width: 1.75 },
-    { id: 'de-a', label: 'a', shiftLabel: 'A', code: 'KeyA', finger: 'left-pinky', isHomeRow: true },
-    { id: 'de-s', label: 's', shiftLabel: 'S', code: 'KeyS', finger: 'left-ring', isHomeRow: true },
-    { id: 'de-d', label: 'd', shiftLabel: 'D', code: 'KeyD', finger: 'left-middle', isHomeRow: true },
-    { id: 'de-f', label: 'f', shiftLabel: 'F', code: 'KeyF', finger: 'left-index', isHomeRow: true, hasBump: true },
-    { id: 'de-g', label: 'g', shiftLabel: 'G', code: 'KeyG', finger: 'left-index' },
-    { id: 'de-h', label: 'h', shiftLabel: 'H', code: 'KeyH', finger: 'right-index' },
-    { id: 'de-j', label: 'j', shiftLabel: 'J', code: 'KeyJ', finger: 'right-index', isHomeRow: true, hasBump: true },
-    { id: 'de-k', label: 'k', shiftLabel: 'K', code: 'KeyK', finger: 'right-middle', isHomeRow: true },
-    { id: 'de-l', label: 'l', shiftLabel: 'L', code: 'KeyL', finger: 'right-ring', isHomeRow: true },
-    { id: 'de-oe', label: 'ö', shiftLabel: 'Ö', code: 'Semicolon', finger: 'right-pinky', isHomeRow: true },
-    { id: 'de-ae', label: 'ä', shiftLabel: 'Ä', code: 'Quote', finger: 'right-pinky' },
-    { id: 'de-enter', label: '↵', code: 'Enter', finger: 'right-pinky', width: 1.75 },
-  ],
-  [
-    { id: 'de-lshift', label: '⇧ Shift', code: 'ShiftLeft', finger: 'left-pinky', width: 2.25 },
-    { id: 'de-y', label: 'y', shiftLabel: 'Y', code: 'KeyZ', finger: 'left-pinky' },
-    { id: 'de-x', label: 'x', shiftLabel: 'X', code: 'KeyX', finger: 'left-ring' },
-    { id: 'de-c', label: 'c', shiftLabel: 'C', code: 'KeyC', finger: 'left-middle' },
-    { id: 'de-v', label: 'v', shiftLabel: 'V', code: 'KeyV', finger: 'left-index' },
-    { id: 'de-b', label: 'b', shiftLabel: 'B', code: 'KeyB', finger: 'left-index' },
-    { id: 'de-n', label: 'n', shiftLabel: 'N', code: 'KeyN', finger: 'right-index' },
-    { id: 'de-m', label: 'm', shiftLabel: 'M', code: 'KeyM', finger: 'right-index' },
-    { id: 'de-comma', label: ',', shiftLabel: ';', code: 'Comma', finger: 'right-middle' },
-    { id: 'de-dot', label: '.', shiftLabel: ':', code: 'Period', finger: 'right-ring' },
-    { id: 'de-minus', label: '-', shiftLabel: '_', code: 'Slash', finger: 'right-pinky' },
-    { id: 'de-rshift', label: '⇧ Shift', code: 'ShiftRight', finger: 'right-pinky', width: 2.25 },
-  ],
-  [
-    { id: 'de-space', label: 'Leertaste', code: 'Space', finger: 'thumb', width: 7 },
-  ],
-];
-
-const CH_QWERTZ_ROWS: KeyDef[][] = [
-  [
-    { id: 'ch-sec', label: '§', shiftLabel: '°', code: 'Backquote', finger: 'left-pinky' },
-    { id: 'ch-1', label: '1', shiftLabel: '+', code: 'Digit1', finger: 'left-pinky' },
-    { id: 'ch-2', label: '2', shiftLabel: '"', code: 'Digit2', finger: 'left-ring' },
-    { id: 'ch-3', label: '3', shiftLabel: '*', code: 'Digit3', finger: 'left-middle' },
-    { id: 'ch-4', label: '4', shiftLabel: 'ç', code: 'Digit4', finger: 'left-index' },
-    { id: 'ch-5', label: '5', shiftLabel: '%', code: 'Digit5', finger: 'left-index' },
-    { id: 'ch-6', label: '6', shiftLabel: '&', code: 'Digit6', finger: 'right-index' },
-    { id: 'ch-7', label: '7', shiftLabel: '/', code: 'Digit7', finger: 'right-index' },
-    { id: 'ch-8', label: '8', shiftLabel: '(', code: 'Digit8', finger: 'right-middle' },
-    { id: 'ch-9', label: '9', shiftLabel: ')', code: 'Digit9', finger: 'right-ring' },
-    { id: 'ch-0', label: '0', shiftLabel: '=', code: 'Digit0', finger: 'right-pinky' },
-    { id: 'ch-apo', label: "'", shiftLabel: '?', code: 'Minus', finger: 'right-pinky' },
-    { id: 'ch-bksp', label: '⌫', code: 'Backspace', finger: 'right-pinky', width: 2 },
-  ],
-  [
-    { id: 'ch-tab', label: 'Tab', code: 'Tab', finger: 'left-pinky', width: 1.5 },
-    { id: 'ch-q', label: 'q', shiftLabel: 'Q', code: 'KeyQ', finger: 'left-pinky' },
-    { id: 'ch-w', label: 'w', shiftLabel: 'W', code: 'KeyW', finger: 'left-ring' },
-    { id: 'ch-e', label: 'e', shiftLabel: 'E', code: 'KeyE', finger: 'left-middle' },
-    { id: 'ch-r', label: 'r', shiftLabel: 'R', code: 'KeyR', finger: 'left-index' },
-    { id: 'ch-t', label: 't', shiftLabel: 'T', code: 'KeyT', finger: 'left-index' },
-    { id: 'ch-z', label: 'z', shiftLabel: 'Z', code: 'KeyY', finger: 'right-index' },
-    { id: 'ch-u', label: 'u', shiftLabel: 'U', code: 'KeyU', finger: 'right-index' },
-    { id: 'ch-i', label: 'i', shiftLabel: 'I', code: 'KeyI', finger: 'right-middle' },
-    { id: 'ch-o', label: 'o', shiftLabel: 'O', code: 'KeyO', finger: 'right-ring' },
-    { id: 'ch-p', label: 'p', shiftLabel: 'P', code: 'KeyP', finger: 'right-pinky' },
-    { id: 'ch-ue', label: 'ü', shiftLabel: 'è', code: 'BracketLeft', finger: 'right-pinky' },
-    { id: 'ch-dia', label: '¨', shiftLabel: '!', code: 'BracketRight', finger: 'right-pinky', width: 1.5 },
-  ],
-  [
-    { id: 'ch-caps', label: 'Caps', code: 'CapsLock', finger: 'left-pinky', width: 1.75 },
-    { id: 'ch-a', label: 'a', shiftLabel: 'A', code: 'KeyA', finger: 'left-pinky', isHomeRow: true },
-    { id: 'ch-s', label: 's', shiftLabel: 'S', code: 'KeyS', finger: 'left-ring', isHomeRow: true },
-    { id: 'ch-d', label: 'd', shiftLabel: 'D', code: 'KeyD', finger: 'left-middle', isHomeRow: true },
-    { id: 'ch-f', label: 'f', shiftLabel: 'F', code: 'KeyF', finger: 'left-index', isHomeRow: true, hasBump: true },
-    { id: 'ch-g', label: 'g', shiftLabel: 'G', code: 'KeyG', finger: 'left-index' },
-    { id: 'ch-h', label: 'h', shiftLabel: 'H', code: 'KeyH', finger: 'right-index' },
-    { id: 'ch-j', label: 'j', shiftLabel: 'J', code: 'KeyJ', finger: 'right-index', isHomeRow: true, hasBump: true },
-    { id: 'ch-k', label: 'k', shiftLabel: 'K', code: 'KeyK', finger: 'right-middle', isHomeRow: true },
-    { id: 'ch-l', label: 'l', shiftLabel: 'L', code: 'KeyL', finger: 'right-ring', isHomeRow: true },
-    { id: 'ch-oe', label: 'ö', shiftLabel: 'é', code: 'Semicolon', finger: 'right-pinky', isHomeRow: true },
-    { id: 'ch-ae', label: 'ä', shiftLabel: 'à', code: 'Quote', finger: 'right-pinky' },
-    { id: 'ch-enter', label: '↵', code: 'Enter', finger: 'right-pinky', width: 1.75 },
-  ],
-  [
-    { id: 'ch-lshift', label: '⇧ Shift', code: 'ShiftLeft', finger: 'left-pinky', width: 2.25 },
-    { id: 'ch-y', label: 'y', shiftLabel: 'Y', code: 'KeyZ', finger: 'left-pinky' },
-    { id: 'ch-x', label: 'x', shiftLabel: 'X', code: 'KeyX', finger: 'left-ring' },
-    { id: 'ch-c', label: 'c', shiftLabel: 'C', code: 'KeyC', finger: 'left-middle' },
-    { id: 'ch-v', label: 'v', shiftLabel: 'V', code: 'KeyV', finger: 'left-index' },
-    { id: 'ch-b', label: 'b', shiftLabel: 'B', code: 'KeyB', finger: 'left-index' },
-    { id: 'ch-n', label: 'n', shiftLabel: 'N', code: 'KeyN', finger: 'right-index' },
-    { id: 'ch-m', label: 'm', shiftLabel: 'M', code: 'KeyM', finger: 'right-index' },
-    { id: 'ch-comma', label: ',', shiftLabel: ';', code: 'Comma', finger: 'right-middle' },
-    { id: 'ch-dot', label: '.', shiftLabel: ':', code: 'Period', finger: 'right-ring' },
-    { id: 'ch-minus', label: '-', shiftLabel: '_', code: 'Slash', finger: 'right-pinky' },
-    { id: 'ch-rshift', label: '⇧ Shift', code: 'ShiftRight', finger: 'right-pinky', width: 2.25 },
-  ],
-  [
-    { id: 'ch-space', label: 'Leertaste', code: 'Space', finger: 'thumb', width: 7 },
-  ],
-];
-
-const EN_QWERTY_ROWS: KeyDef[][] = [
-  [
-    { id: 'en-grave', label: '`', shiftLabel: '~', code: 'Backquote', finger: 'left-pinky' },
-    { id: 'en-1', label: '1', shiftLabel: '!', code: 'Digit1', finger: 'left-pinky' },
-    { id: 'en-2', label: '2', shiftLabel: '@', code: 'Digit2', finger: 'left-ring' },
-    { id: 'en-3', label: '3', shiftLabel: '#', code: 'Digit3', finger: 'left-middle' },
-    { id: 'en-4', label: '4', shiftLabel: '$', code: 'Digit4', finger: 'left-index' },
-    { id: 'en-5', label: '5', shiftLabel: '%', code: 'Digit5', finger: 'left-index' },
-    { id: 'en-6', label: '6', shiftLabel: '^', code: 'Digit6', finger: 'right-index' },
-    { id: 'en-7', label: '7', shiftLabel: '&', code: 'Digit7', finger: 'right-index' },
-    { id: 'en-8', label: '8', shiftLabel: '*', code: 'Digit8', finger: 'right-middle' },
-    { id: 'en-9', label: '9', shiftLabel: '(', code: 'Digit9', finger: 'right-ring' },
-    { id: 'en-0', label: '0', shiftLabel: ')', code: 'Digit0', finger: 'right-pinky' },
-    { id: 'en-minus', label: '-', shiftLabel: '_', code: 'Minus', finger: 'right-pinky' },
-    { id: 'en-bksp', label: '⌫', code: 'Backspace', finger: 'right-pinky', width: 2 },
-  ],
-  [
-    { id: 'en-tab', label: 'Tab', code: 'Tab', finger: 'left-pinky', width: 1.5 },
-    { id: 'en-q', label: 'q', shiftLabel: 'Q', code: 'KeyQ', finger: 'left-pinky' },
-    { id: 'en-w', label: 'w', shiftLabel: 'W', code: 'KeyW', finger: 'left-ring' },
-    { id: 'en-e', label: 'e', shiftLabel: 'E', code: 'KeyE', finger: 'left-middle' },
-    { id: 'en-r', label: 'r', shiftLabel: 'R', code: 'KeyR', finger: 'left-index' },
-    { id: 'en-t', label: 't', shiftLabel: 'T', code: 'KeyT', finger: 'left-index' },
-    { id: 'en-y', label: 'y', shiftLabel: 'Y', code: 'KeyY', finger: 'right-index' },
-    { id: 'en-u', label: 'u', shiftLabel: 'U', code: 'KeyU', finger: 'right-index' },
-    { id: 'en-i', label: 'i', shiftLabel: 'I', code: 'KeyI', finger: 'right-middle' },
-    { id: 'en-o', label: 'o', shiftLabel: 'O', code: 'KeyO', finger: 'right-ring' },
-    { id: 'en-p', label: 'p', shiftLabel: 'P', code: 'KeyP', finger: 'right-pinky' },
-    { id: 'en-lb', label: '[', shiftLabel: '{', code: 'BracketLeft', finger: 'right-pinky' },
-    { id: 'en-rb', label: ']', shiftLabel: '}', code: 'BracketRight', finger: 'right-pinky', width: 1.5 },
-  ],
-  [
-    { id: 'en-caps', label: 'Caps', code: 'CapsLock', finger: 'left-pinky', width: 1.75 },
-    { id: 'en-a', label: 'a', shiftLabel: 'A', code: 'KeyA', finger: 'left-pinky', isHomeRow: true },
-    { id: 'en-s', label: 's', shiftLabel: 'S', code: 'KeyS', finger: 'left-ring', isHomeRow: true },
-    { id: 'en-d', label: 'd', shiftLabel: 'D', code: 'KeyD', finger: 'left-middle', isHomeRow: true },
-    { id: 'en-f', label: 'f', shiftLabel: 'F', code: 'KeyF', finger: 'left-index', isHomeRow: true, hasBump: true },
-    { id: 'en-g', label: 'g', shiftLabel: 'G', code: 'KeyG', finger: 'left-index' },
-    { id: 'en-h', label: 'h', shiftLabel: 'H', code: 'KeyH', finger: 'right-index' },
-    { id: 'en-j', label: 'j', shiftLabel: 'J', code: 'KeyJ', finger: 'right-index', isHomeRow: true, hasBump: true },
-    { id: 'en-k', label: 'k', shiftLabel: 'K', code: 'KeyK', finger: 'right-middle', isHomeRow: true },
-    { id: 'en-l', label: 'l', shiftLabel: 'L', code: 'KeyL', finger: 'right-ring', isHomeRow: true },
-    { id: 'en-semi', label: ';', shiftLabel: ':', code: 'Semicolon', finger: 'right-pinky', isHomeRow: true },
-    { id: 'en-quote', label: "'", shiftLabel: '"', code: 'Quote', finger: 'right-pinky' },
-    { id: 'en-enter', label: '↵', code: 'Enter', finger: 'right-pinky', width: 1.75 },
-  ],
-  [
-    { id: 'en-lshift', label: '⇧ Shift', code: 'ShiftLeft', finger: 'left-pinky', width: 2.25 },
-    { id: 'en-z', label: 'z', shiftLabel: 'Z', code: 'KeyZ', finger: 'left-pinky' },
-    { id: 'en-x', label: 'x', shiftLabel: 'X', code: 'KeyX', finger: 'left-ring' },
-    { id: 'en-c', label: 'c', shiftLabel: 'C', code: 'KeyC', finger: 'left-middle' },
-    { id: 'en-v', label: 'v', shiftLabel: 'V', code: 'KeyV', finger: 'left-index' },
-    { id: 'en-b', label: 'b', shiftLabel: 'B', code: 'KeyB', finger: 'left-index' },
-    { id: 'en-n', label: 'n', shiftLabel: 'N', code: 'KeyN', finger: 'right-index' },
-    { id: 'en-m', label: 'm', shiftLabel: 'M', code: 'KeyM', finger: 'right-index' },
-    { id: 'en-comma', label: ',', shiftLabel: '<', code: 'Comma', finger: 'right-middle' },
-    { id: 'en-dot', label: '.', shiftLabel: '>', code: 'Period', finger: 'right-ring' },
-    { id: 'en-slash', label: '/', shiftLabel: '?', code: 'Slash', finger: 'right-pinky' },
-    { id: 'en-rshift', label: '⇧ Shift', code: 'ShiftRight', finger: 'right-pinky', width: 2.25 },
-  ],
-  [
-    { id: 'en-space', label: 'Space', code: 'Space', finger: 'thumb', width: 7 },
-  ],
-];
-
-export const KEYBOARD_LAYOUTS: Record<KeyboardLayoutId, KeyDef[][]> = {
-  'de-qwertz': DE_QWERTZ_ROWS,
-  'ch-qwertz': CH_QWERTZ_ROWS,
-  'en-qwerty': EN_QWERTY_ROWS,
-};
-
-export interface TargetKeyInfo {
-  keyDef: KeyDef | null;
+export interface TargetKeyMatch {
+  key: KeyDef;
   needsShift: boolean;
-  shiftSide: 'left' | 'right' | null;
+  shiftSide: 'shift-left' | 'shift-right' | null;
 }
 
-export function findTargetKey(char: string, layoutId: KeyboardLayoutId): TargetKeyInfo {
-  const rows = KEYBOARD_LAYOUTS[layoutId];
+/**
+ * Find the KeyDef and shift modifier needed to type a target character on the given layout.
+ */
+export function findKeyForChar(
+  layoutId: KeyboardLayoutId,
+  char: string
+): TargetKeyMatch | null {
+  const layout = KEYBOARD_LAYOUTS[layoutId];
+  if (!char) return null;
+
   if (char === ' ') {
-    const space = rows[4][0];
-    return { keyDef: space, needsShift: false, shiftSide: null };
+    const spaceKey = layout.rows[4][0];
+    return { key: spaceKey, needsShift: false, shiftSide: null };
   }
 
-  for (const row of rows) {
-    for (const key of row) {
-      if (key.label === char) {
-        return { keyDef: key, needsShift: false, shiftSide: null };
+  for (const row of layout.rows) {
+    for (const k of row) {
+      if (k.isModifier) continue;
+      if (k.label === char) {
+        return { key: k, needsShift: false, shiftSide: null };
       }
-      if (key.shiftLabel === char) {
-        const isLeftHand = key.finger.startsWith('left');
-        return {
-          keyDef: key,
-          needsShift: true,
-          shiftSide: isLeftHand ? 'right' : 'left',
-        };
+      if (k.shiftLabel === char) {
+        const hand = FINGER_INFO[k.finger].hand;
+        const shiftSide = hand === 'left' ? 'shift-right' : 'shift-left';
+        return { key: k, needsShift: true, shiftSide };
       }
     }
   }
-  return { keyDef: null, needsShift: false, shiftSide: null };
+
+  // Fallback for uppercase umlauts/accents (e.g. Ü, Ö, Ä, É, À, È on CH where Shift types è/é/à)
+  const lower = char.toLowerCase();
+  for (const row of layout.rows) {
+    for (const k of row) {
+      if (k.isModifier) continue;
+      if (k.label.toLowerCase() === lower || k.shiftLabel?.toLowerCase() === lower) {
+        const isUpper = char !== lower;
+        const hand = FINGER_INFO[k.finger].hand;
+        const shiftSide = isUpper ? (hand === 'left' ? 'shift-right' : 'shift-left') : null;
+        return { key: k, needsShift: isUpper, shiftSide };
+      }
+    }
+  }
+
+  return null;
+}
+
+export function getFingerForChar(layoutId: KeyboardLayoutId, char: string): FingerId | null {
+  const match = findKeyForChar(layoutId, char);
+  return match ? match.key.finger : null;
+}
+
+export function formatKeyDisplay(char: string): string {
+  if (char === ' ') return 'SPACE';
+  if (char === '\n') return 'ENTER';
+  return char.toUpperCase();
 }

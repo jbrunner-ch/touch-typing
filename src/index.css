@@ -1,43 +1,230 @@
 @import "tailwindcss";
 
+@theme {
+  --color-bg: #1C1B18;
+  --color-bg-deep: #151412;
+  --color-surface: #262521;
+  --color-surface-raised: #2F2D28;
+  --color-border: #3E3D37;
+  --color-border-strong: #545249;
+
+  --color-accent: #D97757;
+  --color-accent-hover: #E38566;
+  --color-accent-dark: #9B4C32;
+
+  --color-sage: #6B9E5E;
+  --color-sage-hover: #7BAF6E;
+  --color-sage-dark: #486E3E;
+
+  --color-retro-blue: #6E9EC9;
+  --color-retro-blue-hover: #81AFD8;
+  --color-retro-blue-dark: #4A7399;
+
+  --color-gold: #E0B15A;
+  --color-gold-dark: #9C762F;
+
+  --color-error: #D9534F;
+  --color-error-dark: #96322F;
+
+  --color-text: #E8E4DC;
+  --color-text-muted: #9C978C;
+  --color-text-dim: #6B675E;
+
+  --font-pixel: "Silkscreen", monospace;
+  --font-arcade: "Press Start 2P", monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
 @layer base {
+  html,
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #faf8f5;
-    color: #1c1917;
+    background-color: #1C1B18;
+    color: #E8E4DC;
+    font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
   }
 
-  .font-mono-typing {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  * {
+    border-radius: 0px;
   }
 }
 
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-4px); }
-  40% { transform: translateX(4px); }
-  60% { transform: translateX(-3px); }
-  80% { transform: translateX(3px); }
+/* Crisp Pixel Panel */
+.pixel-card {
+  background-color: #262521;
+  border: 2px solid #3E3D37;
+  box-shadow: 0 4px 0 #141310;
 }
 
-@keyframes popIn {
-  0% { transform: scale(0.94); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
+.pixel-card-flat {
+  background-color: #262521;
+  border: 2px solid #3E3D37;
 }
 
-.animate-shake {
-  animation: shake 0.25s ease-in-out;
+.pixel-well {
+  background-color: #151412;
+  border: 2px solid #3E3D37;
+  box-shadow: inset 0 2px 0 #0D0C0A;
 }
 
-.animate-pop-in {
-  animation: popIn 0.18s ease-out forwards;
+/* Tactile Duolingo-style Pixel Buttons */
+.pixel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: "Silkscreen", monospace;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border: 2px solid transparent;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 60ms ease, box-shadow 60ms ease, background-color 120ms ease;
 }
 
-.keycap-3d {
-  box-shadow: 0 3px 0 0 rgba(28, 25, 23, 0.16);
+.pixel-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none !important;
 }
 
-.keycap-3d-active {
+.pixel-btn-primary {
+  background-color: #D97757;
+  color: #1C1B18;
+  border-color: #F09B7E;
+  box-shadow: 0 4px 0 #8F432A;
+}
+.pixel-btn-primary:hover:not(:disabled) {
+  background-color: #E38566;
+}
+.pixel-btn-primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #8F432A;
+}
+
+.pixel-btn-sage {
+  background-color: #6B9E5E;
+  color: #151412;
+  border-color: #8FC082;
+  box-shadow: 0 4px 0 #426639;
+}
+.pixel-btn-sage:hover:not(:disabled) {
+  background-color: #7BAF6E;
+}
+.pixel-btn-sage:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #426639;
+}
+
+.pixel-btn-blue {
+  background-color: #6E9EC9;
+  color: #151412;
+  border-color: #93BEE3;
+  box-shadow: 0 4px 0 #466E94;
+}
+.pixel-btn-blue:hover:not(:disabled) {
+  background-color: #81AFD8;
+}
+.pixel-btn-blue:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #466E94;
+}
+
+.pixel-btn-secondary {
+  background-color: #2F2D28;
+  color: #E8E4DC;
+  border-color: #4D4B43;
+  box-shadow: 0 4px 0 #1A1916;
+}
+.pixel-btn-secondary:hover:not(:disabled) {
+  background-color: #383630;
+  border-color: #636056;
+}
+.pixel-btn-secondary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #1A1916;
+}
+
+.pixel-btn-danger {
+  background-color: #D9534F;
+  color: #1C1B18;
+  border-color: #EB7B78;
+  box-shadow: 0 4px 0 #8C2D2A;
+}
+.pixel-btn-danger:hover:not(:disabled) {
+  background-color: #E36460;
+}
+.pixel-btn-danger:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #8C2D2A;
+}
+
+/* Tactile Option Cards */
+.pixel-option {
+  background-color: #262521;
+  border: 2px solid #3E3D37;
+  box-shadow: 0 4px 0 #161512;
+  transition: transform 60ms ease, box-shadow 60ms ease, border-color 120ms ease, background-color 120ms ease;
+  cursor: pointer;
+}
+.pixel-option:hover {
+  background-color: #2D2C27;
+  border-color: #5A584F;
+}
+.pixel-option:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #161512;
+}
+.pixel-option-selected {
+  background-color: #2E2823;
+  border-color: #D97757;
+  box-shadow: 0 4px 0 #8F432A;
+}
+.pixel-option-selected:hover {
+  background-color: #342D27;
+  border-color: #E38566;
+}
+.pixel-option-selected:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #8F432A;
+}
+
+/* Tactile Keycap styling for Virtual Keyboard */
+.pixel-keycap {
+  border: 2px solid #3E3D37;
+  box-shadow: 0 3px 0 #141310;
+  transition: transform 50ms ease, box-shadow 50ms ease, background-color 80ms ease, border-color 80ms ease;
+}
+
+.pixel-keycap-pressed {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 0 rgba(28, 25, 23, 0.16);
+  box-shadow: 0 1px 0 #141310;
+}
+
+/* Crisp custom scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #151412;
+  border-left: 2px solid #2E2D28;
+}
+::-webkit-scrollbar-thumb {
+  background: #3E3D37;
+  border: 2px solid #151412;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #57554D;
+}
+
+@keyframes cursorBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.25; }
+}
+.pixel-caret-blink {
+  animation: cursorBlink 1s steps(1, end) infinite;
 }

@@ -1,4 +1,4 @@
-// Lightweight Web Audio API synthesizer for tactile feedback without external assets
+// Subtle, warm retro tactile audio cues using Web Audio API (zero external assets).
 
 let audioCtx: AudioContext | null = null;
 
@@ -22,60 +22,73 @@ export function playKeyClick(enabled: boolean): void {
   const ctx = getCtx();
   if (!ctx) return;
 
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(520 + Math.random() * 80, ctx.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.035);
-
-  gain.gain.setValueAtTime(0.08, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.035);
-
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start();
-  osc.stop(ctx.currentTime + 0.04);
-}
-
-export function playErrorSound(enabled: boolean): void {
-  if (!enabled) return;
-  const ctx = getCtx();
-  if (!ctx) return;
-
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(165, ctx.currentTime);
-  osc.frequency.linearRampToValueAtTime(110, ctx.currentTime + 0.11);
-
-  gain.gain.setValueAtTime(0.09, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
-
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start();
-  osc.stop(ctx.currentTime + 0.13);
-}
-
-export function playSuccessFanfare(enabled: boolean): void {
-  if (!enabled) return;
-  const ctx = getCtx();
-  if (!ctx) return;
-
-  const notes = [523.25, 659.25, 783.99, 1046.5];
-  notes.forEach((freq, i) => {
+  try {
+    const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    const start = ctx.currentTime + i * 0.08;
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, start);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(180, now + 0.025);
 
-    gain.gain.setValueAtTime(0.09, start);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
+    gain.gain.setValueAtTime(0.045, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.start(start);
-    osc.stop(start + 0.26);
-  });
+    osc.start(now);
+    osc.stop(now + 0.03);
+  } catch {
+    // Ignore audio errors on restricted environments
+  }
+}
+
+export function playKeyError(enabled: boolean): void {
+  if (!enabled) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(165, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.06);
+
+    gain.gain.setValueAtTime(0.045, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.07);
+  } catch {
+    // Ignore
+  }
+}
+
+export function playLessonComplete(enabled: boolean): void {
+  if (!enabled) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+
+  try {
+    const notes = [440, 554.37, 659.25, 880]; // Warm A major retro arpeggio
+    notes.forEach((freq, i) => {
+      const start = ctx.currentTime + i * 0.075;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.07, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.24);
+    });
+  } catch {
+    // Ignore
+  }
 }

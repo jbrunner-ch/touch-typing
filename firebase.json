@@ -1,7 +1,6 @@
 {
   "firestore": {
-    "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
+    "rules": "firestore.rules"
   },
   "hosting": {
     "public": "dist",
@@ -15,18 +14,26 @@
         "source": "**",
         "destination": "/index.html"
       }
-    ]
-  },
-  "auth": {
-    "providers": {
-      "googleSignIn": {
-        "oAuthBrandDisplayName": "TippMeister 10-Finger",
-        "supportEmail": "jarno.brunner@gmail.com",
-        "authorizedRedirectUris": [
-          "https://tippmeister-ch-2026.firebaseapp.com/__/auth/handler",
-          "http://localhost:5173"
+    ],
+    "headers": [
+      {
+        "source": "/assets/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
+        ]
+      },
+      {
+        "source": "/index.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
         ]
       }
-    }
+    ]
   }
 }

@@ -5,6 +5,7 @@ import { AuthModal } from './components/AuthModal';
 import { Footer } from './components/Footer';
 import { LearningPath } from './components/LearningPath';
 import { LegalModal, type LegalPageId } from './components/LegalModal';
+import { LegalPage } from './components/LegalPage';
 import { Onboarding } from './components/Onboarding';
 import { SettingsModal } from './components/SettingsModal';
 import { TypingEngine, type LessonCompletionPayload } from './components/TypingEngine';
@@ -45,12 +46,50 @@ import {
 
 export type CloudSyncStatus = 'local' | 'syncing' | 'synced' | 'error';
 
+function getLegalPageFromPath(pathname: string): LegalPageId | null {
+  const clean = pathname.replace(/\/+$/, '').toLowerCase();
+  if (clean === '/privacy' || clean === '/privacy-policy') return 'privacy';
+  if (clean === '/terms' || clean === '/terms-of-use') return 'terms';
+  if (clean === '/imprint' || clean === '/legal-notice' || clean === '/impressum') return 'imprint';
+  return null;
+}
+
 export function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
   const [activeLesson, setActiveLesson] = useState<LessonNode | null>(null);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [legalPage, setLegalPage] = useState<LegalPageId | null>(null);
+  const [standaloneLegalPage, setStandaloneLegalPage] = useState<LegalPageId | null>(() =>
+    typeof window !== 'undefined' ? getLegalPageFromPath(window.location.pathname) : null
+  );
+
+  // Sync browser Back/Forward with standalone legal routes
+  useEffect(() => {
+    const onPopState = () => {
+      setStandaloneLegalPage(getLegalPageFromPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateToLegalPage = useCallback((page: LegalPageId) => {
+    const targetPath = `/${page}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setLegalPage(null);
+    setStandaloneLegalPage(page);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+
+  const navigateHome = useCallback(() => {
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
+    setStandaloneLegalPage(null);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
 
   // Optional auth & cloud sync state (guest-first, zero automatic popups)
   const [authUser, setAuthUser] = useState<User | null>(null);
@@ -381,6 +420,17 @@ export function App() {
     </>
   );
 
+  // Standalone legal pages for direct links (e.g. Google OAuth Branding /privacy, /terms, /imprint)
+  if (standaloneLegalPage) {
+    return (
+      <LegalPage
+        activePage={standaloneLegalPage}
+        onSelectPage={navigateToLegalPage}
+        onBackHome={navigateHome}
+      />
+    );
+  }
+
   // View 1: Onboarding Quiz (Guest-first, optional Sign-In button in header)
   if (!state.onboardingCompleted || state.plan.length === 0) {
     return (
@@ -394,7 +444,7 @@ export function App() {
             onComplete={handleCompleteOnboarding}
           />
         </div>
-        <Footer onOpenLegal={setLegalPage} compact />
+        <Footer onOpenLegal={navigateToLegalPage} compact />
         {sharedModals}
       </div>
     );
@@ -441,7 +491,7 @@ export function App() {
         />
       </div>
 
-      <Footer onOpenLegal={setLegalPage} />
+      <Footer onOpenLegal={navigateToLegalPage} />
 
       <AnimatePresence>
         {settingsOpen && (

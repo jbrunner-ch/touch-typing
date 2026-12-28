@@ -29,7 +29,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenLegal, compact = false }) 
           <KeyCraftLogo size="sm" />
           <span className="hidden sm:inline text-[#3E3D37]">|</span>
           <span className="text-xs text-[#9C978C]">
-            © {CURRENT_YEAR} SwissDev · Free for personal &amp; educational use
+            © {CURRENT_YEAR} SwissDev · All rights reserved
           </span>
         </div>
 

@@ -40,6 +40,7 @@ interface OnboardingProps {
   soundEnabled: boolean;
   authUser?: User | null;
   onSignIn?: () => void;
+  onBackToLanding?: () => void;
   onComplete: (profile: OnboardingProfile) => void;
 }
 
@@ -126,6 +127,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
   soundEnabled,
   authUser,
   onSignIn,
+  onBackToLanding,
   onComplete,
 }) => {
   const [step, setStep] = useState<number>(1);
@@ -394,7 +396,18 @@ export const Onboarding: React.FC<OnboardingProps> = ({
       {/* Top Onboarding Header + Stepped Progress Bar */}
       <header className="w-full border-b-2 border-[#3E3D37] bg-[#201F1B]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-4">
-          <KeyCraftLogo size="md" className="shrink-0" />
+          {onBackToLanding ? (
+            <button
+              type="button"
+              onClick={onBackToLanding}
+              className="shrink-0 cursor-pointer"
+              aria-label="Back to KeyCraft Home"
+            >
+              <KeyCraftLogo size="md" />
+            </button>
+          ) : (
+            <KeyCraftLogo size="md" className="shrink-0" />
+          )}
 
           {/* Pixel Segmented Progress Bar */}
           <div className="flex-1 flex items-center gap-1.5" aria-label={`Step ${step} of ${TOTAL_STEPS}`}>

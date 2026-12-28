@@ -387,3 +387,28 @@ export function createWeakKeyQuickDrill(
     promptText: buildWeakKeyDrill(keys, layout),
   };
 }
+
+/**
+ * Creates an instant zero-setup Home Row starter lesson directly from the Landing Page.
+ */
+export function createQuickStarterLesson(layout: KeyboardLayoutId): LessonNode {
+  const rightHomeKey = layout === 'US' ? ';' : 'ö';
+  const layoutName = KEYBOARD_LAYOUTS[layout].shortName;
+  return {
+    id: `quick-starter-${layout.toLowerCase()}`,
+    unitIndex: 0,
+    unitTitle: 'Quick Practice',
+    unitDescription: `Instant 10-finger home-row warm-up on ${layoutName}.`,
+    order: 0,
+    title: `Quick Start: ${layoutName} Home Row`,
+    subtitle: `Anchor your fingers on asdf / jkl${rightHomeKey} with tactile bumps on F & J.`,
+    category: 'home_row',
+    focusKeys: ['f', 'j', 'a', 's', 'd', 'k', 'l', rightHomeKey],
+    targetWpm: 24,
+    targetAccuracy: 94,
+    xpReward: 50,
+    estimatedMinutes: 2,
+    promptText: getHomeRowAnchorText(layout, 'intro'),
+  };
+}
+

@@ -36,4 +36,4 @@ Firestore Security Rules (`firestore.rules`) enforce strict owner-only access on
 
 ## License
 
-This project is released under the **KeyCraft Source-Available Non-Commercial License** — see [LICENSE](./LICENSE). Personal and educational use is welcome; commercial use, resale, or paid hosting without written permission is prohibited.
+**All Rights Reserved — Source-Available (View-Only)** — see [LICENSE](./LICENSE). You are welcome to view the source code on GitHub and use the hosted app at https://keycraft-typing.web.app, but copying, modifying, redistributing, or reusing any part of this project without explicit prior written permission is prohibited.

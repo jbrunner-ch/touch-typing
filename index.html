@@ -6,54 +6,111 @@
     <meta name="theme-color" content="#1C1B18" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="canonical" href="https://keycraft-typing.web.app/" />
 
-    <title>KeyCraft — Free 10-Finger Touch Typing Trainer (CH / DE / US)</title>
+    <title>KeyCraft — Free 10-Finger Touch Typing Trainer (Swiss CH, German DE &amp; US)</title>
     <meta
       name="description"
-      content="Learn and master 10-finger touch typing for free with KeyCraft. Personalized Duolingo-style pixel training paths, live virtual keyboard with finger guides for Swiss QWERTZ (CH), German QWERTZ (DE), and US QWERTY — start typing instantly with zero login required."
+      content="Master 10-finger touch typing for free with KeyCraft. Personalized Duolingo-style pixel learning path, live virtual keyboard with finger guides for Swiss QWERTZ (CH), German QWERTZ (DE), and US QWERTY — start typing instantly with zero login required."
     />
     <meta
       name="keywords"
-      content="touch typing, 10 finger typing, typing trainer, learn touch typing, Swiss QWERTZ typing, German QWERTZ typing, US QWERTY typing, typing test, WPM test, typing practice, KeyCraft"
+      content="touch typing, 10 finger typing, learn touch typing free, typing trainer, Swiss QWERTZ typing, German QWERTZ typing, US QWERTY typing, blind typing practice, typing test WPM, 10-Finger-System lernen, Tastaturschreiben üben, KeyCraft"
     />
-    <meta name="robots" content="index, follow" />
+    <meta name="author" content="SwissDev" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
 
-    <!-- Open Graph -->
+    <!-- Open Graph (Google / LinkedIn / Discord / WhatsApp) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="KeyCraft" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="https://keycraft-typing.web.app/" />
-    <meta property="og:title" content="KeyCraft — Interactive 10-Finger Touch Typing Trainer" />
+    <meta property="og:title" content="KeyCraft — Free 10-Finger Touch Typing Trainer (CH / DE / US)" />
     <meta
       property="og:description"
-      content="Gamified retro pixel 10-finger touch typing trainer with personalized plans, live virtual keyboard for CH, DE, and US layouts, and optional cross-device sync."
+      content="Gamified retro pixel 10-finger touch typing trainer with personalized plans, live virtual keyboard for Swiss CH, German DE, and US layouts, and zero login wall."
     />
+    <meta property="og:image" content="https://keycraft-typing.web.app/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="KeyCraft retro pixel 10-finger touch typing trainer banner" />
 
     <!-- Twitter / X Card -->
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="KeyCraft — Interactive 10-Finger Touch Typing Trainer" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="KeyCraft — Free 10-Finger Touch Typing Trainer (CH / DE / US)" />
     <meta
       name="twitter:description"
-      content="Master 10-finger touch typing on Swiss QWERTZ, German QWERTZ, or US QWERTY with personalized drills and a dynamic on-screen keyboard."
+      content="Master 10-finger touch typing on Swiss QWERTZ, German QWERTZ, or US QWERTY with personalized drills, live finger guides, and zero login wall."
     />
+    <meta name="twitter:image" content="https://keycraft-typing.web.app/og-image.jpg" />
 
-    <!-- Structured Data (JSON-LD) for Google Search -->
+    <!-- Structured Data (JSON-LD): WebApplication + FAQPage for Google Rich Results -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "KeyCraft — 10-Finger Touch Typing Trainer",
-        "url": "https://keycraft-typing.web.app/",
-        "applicationCategory": "EducationalApplication",
-        "operatingSystem": "Web",
-        "inLanguage": "en",
-        "isAccessibleForFree": true,
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        },
-        "description": "Gamified 10-finger touch typing web app with personalized Duolingo-style training paths, adaptive weak-key drills, and dynamic on-screen keyboards for Swiss (CH), German (DE), and US layouts."
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "KeyCraft — 10-Finger Touch Typing Trainer",
+            "alternateName": "KeyCraft Typing",
+            "url": "https://keycraft-typing.web.app/",
+            "image": "https://keycraft-typing.web.app/og-image.jpg",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "en",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "featureList": [
+              "Swiss QWERTZ (CH), German QWERTZ (DE), and US QWERTY physical keyboard layouts",
+              "Personalized Duolingo-style 10-finger learning path",
+              "Live dynamic virtual keyboard with finger zones and F/J tactile bump markers",
+              "Real-time WPM, accuracy, and weak-key diagnostics",
+              "Guest-first localStorage mode with optional Google, GitHub, and Email cloud sync"
+            ],
+            "description": "Free retro pixel 10-finger touch typing web app with personalized Duolingo-style training paths, adaptive weak-key drills, and dynamic on-screen keyboards for Swiss (CH), German (DE), and US layouts."
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Do I need to create an account to use KeyCraft?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. KeyCraft is 100% guest-first with zero popups or login walls. Your XP, streaks, and personalized plan save automatically in your browser. You can optionally sign in later to sync across devices."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does KeyCraft support Swiss (CH) and German (DE) QWERTZ keyboards?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Swiss QWERTZ (CH) is supported out of the box—including é/ö, à/ä, è/ü, and ç—alongside German QWERTZ (ö, ä, ü, ß) and US QWERTY. You can switch layouts anytime in Settings."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does the personalized 10-finger learning path work?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "A 2-minute onboarding quiz checks your layout, blind-typing comfort, finger count, and a short 30-second typing test. KeyCraft maps your weakest keys and fingers to generate targeted drills and speed sprints."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is KeyCraft really free without ads or tracking?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. KeyCraft is free for personal and educational use, with zero ads and zero marketing trackers. Optional cloud sync is hosted in Zurich, Switzerland (europe-west6)."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
 
@@ -66,6 +123,12 @@
   </head>
   <body class="bg-[#1C1B18] text-[#E8E4DC] antialiased selection:bg-[#D97757]/30 selection:text-[#E8E4DC]">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:760px;margin:40px auto;padding:20px;font-family:monospace;color:#E8E4DC;">
+        <h1>KeyCraft — Free 10-Finger Touch Typing Trainer</h1>
+        <p>Learn and master 10-finger touch typing for Swiss QWERTZ (CH), German QWERTZ (DE), and US QWERTY keyboards with a personalized Duolingo-style pixel learning path, live virtual keyboard, and real-time WPM &amp; accuracy tracking. Please enable JavaScript to start practicing.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

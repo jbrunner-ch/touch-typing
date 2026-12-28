@@ -78,7 +78,7 @@ export const LegalContent: React.FC<LegalContentProps> = ({ activePage }) => {
         <section className="space-y-2">
           <h2 className="font-pixel text-xs text-[#E8E4DC] uppercase">Copyright</h2>
           <p className="text-xs sm:text-sm text-[#9C978C]">
-            All source code, pixel artwork, exercises, and branding are protected by copyright and published under the KeyCraft Source-Available Non-Commercial License. Commercial reproduction or resale without written permission is prohibited.
+            All Rights Reserved. The source code, pixel artwork, exercises, and design are publicly viewable on GitHub for transparency only. Copying, modifying, redistributing, or reusing any part of this project without explicit prior written permission is strictly prohibited.
           </p>
         </section>
       </>
@@ -90,7 +90,7 @@ export const LegalContent: React.FC<LegalContentProps> = ({ activePage }) => {
       <>
         <h1 className="font-pixel text-lg sm:text-xl text-[#E8E4DC]">Privacy Policy</h1>
         <p className="text-xs text-[#9C978C]">
-          Last updated: December 27, 2026 · Compliant with Swiss FADP (nDSG) &amp; EU GDPR principles.
+          Last updated: December 28, 2026 · Compliant with Swiss FADP (nDSG) &amp; EU GDPR principles.
         </p>
 
         <div className="pixel-well p-3.5 border-[#6B9E5E] text-xs text-[#E8E4DC]">
@@ -141,12 +141,12 @@ export const LegalContent: React.FC<LegalContentProps> = ({ activePage }) => {
   return (
     <>
       <h1 className="font-pixel text-lg sm:text-xl text-[#E8E4DC]">Terms of Use</h1>
-      <p className="text-xs text-[#9C978C]">Last updated: December 27, 2026</p>
+      <p className="text-xs text-[#9C978C]">Last updated: December 28, 2026</p>
 
       <section className="space-y-1.5">
         <h2 className="font-pixel text-xs text-[#E8E4DC] uppercase">1. Scope &amp; License</h2>
         <p className="text-xs sm:text-sm text-[#9C978C]">
-          KeyCraft is provided free of charge for personal, educational, and non-commercial touch typing practice. The source code is governed by the <strong>KeyCraft Source-Available Non-Commercial License</strong>: you may not sell, resell, monetize, or host KeyCraft as a commercial product without prior written permission.
+          The hosted KeyCraft web application is free to use for personal touch typing practice. The source code on GitHub is <strong>All Rights Reserved (View-Only)</strong>: you may inspect the code, but you may not copy, modify, redistribute, or reuse it without explicit prior written permission.
         </p>
       </section>
 

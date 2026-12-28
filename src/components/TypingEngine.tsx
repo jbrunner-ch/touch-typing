@@ -40,6 +40,7 @@ interface TypingEngineProps {
   layout: KeyboardLayoutId;
   preferences: UserPreferences;
   hasNextLesson: boolean;
+  backLabel?: string;
   onUpdatePreferences: (prefs: Partial<UserPreferences>) => void;
   onCompleteLesson: (result: LessonCompletionPayload) => void;
   onNextLesson: () => void;
@@ -51,6 +52,7 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
   layout,
   preferences,
   hasNextLesson,
+  backLabel = 'Path',
   onUpdatePreferences,
   onCompleteLesson,
   onNextLesson,
@@ -277,7 +279,7 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
             className="pixel-btn pixel-btn-secondary px-3 py-1.5 text-xs shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Path</span>
+            <span className="hidden sm:inline">{backLabel}</span>
           </button>
 
           {/* Animated Lesson Progress Bar */}

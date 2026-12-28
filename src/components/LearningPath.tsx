@@ -23,6 +23,7 @@ interface LearningPathProps {
   authUser: User | null;
   syncStatus: CloudSyncStatus;
   onSignIn: () => void;
+  onGoHome?: () => void;
   onStartLesson: (lesson: LessonNode) => void;
   onStartWeakKeyDrill: () => void;
   onOpenSettings: () => void;
@@ -43,6 +44,7 @@ export const LearningPath: React.FC<LearningPathProps> = ({
   authUser,
   syncStatus,
   onSignIn,
+  onGoHome,
   onStartLesson,
   onStartWeakKeyDrill,
   onOpenSettings,
@@ -148,7 +150,18 @@ export const LearningPath: React.FC<LearningPathProps> = ({
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           {/* Integrated Pixel Wordmark Logo */}
           <div className="flex items-center gap-3">
-            <KeyCraftLogo size="md" />
+            {onGoHome ? (
+              <button
+                type="button"
+                onClick={onGoHome}
+                className="cursor-pointer"
+                aria-label="KeyCraft Home"
+              >
+                <KeyCraftLogo size="md" />
+              </button>
+            ) : (
+              <KeyCraftLogo size="md" />
+            )}
             <button
               type="button"
               onClick={onOpenSettings}

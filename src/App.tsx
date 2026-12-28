@@ -3,6 +3,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { AnimatePresence } from 'framer-motion';
 import { AuthModal } from './components/AuthModal';
 import { Footer } from './components/Footer';
+import { LandingPage } from './components/LandingPage';
 import { LearningPath } from './components/LearningPath';
 import { LegalModal, type LegalPageId } from './components/LegalModal';
 import { LegalPage } from './components/LegalPage';
@@ -32,6 +33,7 @@ import {
 } from './utils/firebase';
 import {
   adaptPlanForLayout,
+  createQuickStarterLesson,
   createWeakKeyQuickDrill,
   generateLearningPlan,
 } from './utils/planGenerator';
@@ -56,6 +58,10 @@ function getLegalPageFromPath(pathname: string): LegalPageId | null {
 
 export function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
+  const [appView, setAppView] = useState<'landing' | 'onboarding' | 'dashboard'>(() => {
+    const initial = loadAppState();
+    return initial.onboardingCompleted && initial.plan.length > 0 ? 'dashboard' : 'landing';
+  });
   const [activeLesson, setActiveLesson] = useState<LessonNode | null>(null);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
@@ -112,7 +118,7 @@ export function App() {
   // Reset scroll position cleanly when switching views
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [state.onboardingCompleted, activeLesson?.id]);
+  }, [appView, state.onboardingCompleted, activeLesson?.id]);
 
   // Attach Firestore sync ONLY when a user voluntarily signs in AND is verified
   useEffect(() => {
@@ -255,6 +261,17 @@ export function App() {
       weakKeyStats: mergedWeakKeys,
       todayDate: getTodayDateString(),
     }));
+    setAppView('dashboard');
+  };
+
+  const handleStartQuizFromLanding = (selectedLayout: KeyboardLayoutId) => {
+    setState((prev) => ({ ...prev, layout: selectedLayout }));
+    setAppView('onboarding');
+  };
+
+  const handleStartQuickLessonFromLanding = (selectedLayout: KeyboardLayoutId) => {
+    setState((prev) => ({ ...prev, layout: selectedLayout }));
+    setActiveLesson(createQuickStarterLesson(selectedLayout));
   };
 
   const handleChangeLayout = (newLayout: KeyboardLayoutId) => {
@@ -369,6 +386,9 @@ export function App() {
   const handleImportState = (imported: AppState) => {
     setActiveLesson(null);
     setState(imported);
+    if (imported.onboardingCompleted && imported.plan.length > 0) {
+      setAppView('dashboard');
+    }
   };
 
   const handleRetakeQuiz = () => {
@@ -378,6 +398,7 @@ export function App() {
       ...prev,
       onboardingCompleted: false,
     }));
+    setAppView('onboarding');
   };
 
   const handleResetAll = () => {
@@ -386,10 +407,13 @@ export function App() {
     setActiveLesson(null);
     const fresh = createDefaultState('CH');
     setState(fresh);
+    setAppView('landing');
     if (authUser && isUserVerifiedForSync(authUser)) {
       saveProfileToCloud(authUser.uid, fresh).catch(() => {});
     }
   };
+
+  const hasExistingPlan = state.onboardingCompleted && state.plan.length > 0;
 
   const sharedModals = (
     <>
@@ -431,27 +455,9 @@ export function App() {
     );
   }
 
-  // View 1: Onboarding Quiz (Guest-first, optional Sign-In button in header)
-  if (!state.onboardingCompleted || state.plan.length === 0) {
-    return (
-      <div className="min-h-screen flex flex-col bg-[#1C1B18]">
-        <div className="flex-1">
-          <Onboarding
-            initialLayout={state.layout}
-            soundEnabled={state.preferences.soundEnabled}
-            authUser={authUser}
-            onSignIn={handleOpenAuth}
-            onComplete={handleCompleteOnboarding}
-          />
-        </div>
-        <Footer onOpenLegal={navigateToLegalPage} compact />
-        {sharedModals}
-      </div>
-    );
-  }
-
-  // View 2: Interactive Typing Engine
+  // Interactive Typing Engine (reachable both from LearningPath and Quick Lesson on LandingPage)
   if (activeLesson) {
+    const isFromLanding = !hasExistingPlan || appView === 'landing';
     return (
       <>
         <TypingEngine
@@ -460,6 +466,7 @@ export function App() {
           layout={state.layout}
           preferences={state.preferences}
           hasNextLesson={Boolean(nextLessonAfterActive)}
+          backLabel={isFromLanding ? 'Home' : 'Path'}
           onUpdatePreferences={handleUpdatePreferences}
           onCompleteLesson={handleCompleteLesson}
           onNextLesson={() => {
@@ -476,7 +483,48 @@ export function App() {
     );
   }
 
-  // View 3: Personalized Learning Path Dashboard + Footer + Modals
+  // View 0: Start / Landing Page (default for new visitors, or via logo click)
+  if (appView === 'landing') {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#1C1B18]">
+        <div className="flex-1">
+          <LandingPage
+            initialLayout={state.layout}
+            authUser={authUser}
+            hasExistingPlan={hasExistingPlan}
+            onStartQuiz={handleStartQuizFromLanding}
+            onStartQuickLesson={handleStartQuickLessonFromLanding}
+            onResumeDashboard={hasExistingPlan ? () => setAppView('dashboard') : undefined}
+            onOpenAuth={handleOpenAuth}
+          />
+        </div>
+        <Footer onOpenLegal={navigateToLegalPage} />
+        {sharedModals}
+      </div>
+    );
+  }
+
+  // View 1: Onboarding Quiz (Guest-first, optional Sign-In button in header)
+  if (appView === 'onboarding' || !hasExistingPlan) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#1C1B18]">
+        <div className="flex-1">
+          <Onboarding
+            initialLayout={state.layout}
+            soundEnabled={state.preferences.soundEnabled}
+            authUser={authUser}
+            onSignIn={handleOpenAuth}
+            onBackToLanding={() => setAppView('landing')}
+            onComplete={handleCompleteOnboarding}
+          />
+        </div>
+        <Footer onOpenLegal={navigateToLegalPage} compact />
+        {sharedModals}
+      </div>
+    );
+  }
+
+  // View 2: Personalized Learning Path Dashboard + Footer + Modals
   return (
     <div className="min-h-screen flex flex-col bg-[#1C1B18]">
       <div className="flex-1">
@@ -485,6 +533,7 @@ export function App() {
           authUser={authUser}
           syncStatus={syncStatus}
           onSignIn={handleOpenAuth}
+          onGoHome={() => setAppView('landing')}
           onStartLesson={(lesson) => setActiveLesson(lesson)}
           onStartWeakKeyDrill={handleStartWeakKeyDrill}
           onOpenSettings={() => setSettingsOpen(true)}

@@ -1,33 +1,40 @@
-KeyCraft Source-Available Non-Commercial License
-Copyright (c) 2026 jbrunner-ch. All rights reserved.
+All Rights Reserved — Source-Available (View-Only) License
+Copyright (c) 2026 jbrunner-ch (SwissDev). All rights reserved.
 
-This software and its associated source code, artwork, exercises, and
-documentation ("Software") are made publicly viewable for personal,
-educational, and non-commercial use only under the following terms:
+This repository is made publicly visible on GitHub for inspection and
+transparency purposes only.
 
-1. Permitted Non-Commercial Use
-   You may view, download, run, and modify the Software strictly for your own
-   personal, non-commercial, or non-profit educational purposes.
+1. Permitted Viewing Only
+   You may view and read the source code of this software ("Software") directly
+   on GitHub, and you may use the official hosted web application at
+   https://keycraft-typing.web.app for personal touch typing practice.
 
-2. Prohibited Commercial Use
-   You may NOT, without prior written permission from the copyright holder:
-   (a) Sell, resell, rent, lease, sublicense, or commercially distribute the
-       Software or any modified or derivative version of it;
-   (b) Host or offer the Software (or a substantial portion of it) as a paid,
-       ad-supported, subscription, or commercial web service or application;
-   (c) Use the Software, its code, or its branding for any commercial product
-       or revenue-generating purpose.
+2. Prohibited Actions (No Copying, Modification, or Derivative Works)
+   Without the explicit prior written permission of the copyright holder, you
+   may NOT:
+   (a) Copy, reproduce, or duplicate the Software, its source code, pixel
+       artwork, exercises, or design in whole or in part;
+   (b) Modify, adapt, translate, merge, or create derivative works based on the
+       Software;
+   (c) Distribute, publish, sublicense, sell, resell, rent, lease, or host
+       (publicly or privately) the Software or any portion of it;
+   (d) Use the Software, its code, or its assets in any commercial or
+       non-commercial project, product, or service.
 
-3. Attribution & Notice
-   Any permitted non-commercial copy or modification must retain this copyright
-   notice and license text in full.
+   Note: Standard GitHub platform features strictly required to view the
+   repository (such as viewing files in your browser) do not grant any license
+   or right to copy, modify, or reuse the Software.
+
+3. No Implied License
+   No license or rights are granted by implication, estoppel, or otherwise.
+   All intellectual property rights remain exclusively with the copyright holder.
 
 4. No Warranty
    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-   COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
-   FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE.
+   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
 
-For commercial licensing inquiries, contact the repository owner on GitHub:
-https://github.com/jbrunner-ch/touch-typing
+5. Permission Requests
+   To request explicit written permission for any use outside Section 1, please
+   contact: swissdev.ch@gmail.com or open an inquiry at
+   https://github.com/jbrunner-ch/touch-typing.

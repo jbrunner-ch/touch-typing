@@ -6,8 +6,7 @@ interface KeyCraftLogoProps {
 }
 
 /**
- * Clean integrated retro-pixel KEYCRAFT wordmark — no separate icon in front of the logo.
- * Uses a tactile terracotta keycap highlight on "CRAFT" and a crisp stepped pixel underline.
+ * Clean static retro-pixel KEYCRAFT wordmark — no blinking animation and no separate icon in front.
  */
 export const KeyCraftLogo: React.FC<KeyCraftLogoProps> = ({
   size = 'md',
@@ -30,7 +29,7 @@ export const KeyCraftLogo: React.FC<KeyCraftLogoProps> = ({
         <span className="text-[#D97757]">CRAFT</span>
         <span
           aria-hidden="true"
-          className="ml-1 inline-block w-[0.42em] h-[0.72em] bg-[#E0B15A] align-baseline translate-y-[0.06em] pixel-caret-blink"
+          className="ml-1 inline-block w-[0.4em] h-[0.7em] bg-[#E0B15A] align-baseline translate-y-[0.06em]"
         />
       </span>
       <span className="mt-[3px] flex w-full gap-[2px]" aria-hidden="true">

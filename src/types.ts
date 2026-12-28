@@ -114,10 +114,14 @@ export interface SessionRecord {
   completedAt: string;
 }
 
+export type Language = 'en' | 'de';
+export type LanguagePreference = 'auto' | Language;
+
 export interface UserPreferences {
   soundEnabled: boolean;
   showKeyboard: boolean;
   showFingerColors: boolean;
+  language: LanguagePreference;
 }
 
 export interface AppState {

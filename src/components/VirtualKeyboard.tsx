@@ -6,6 +6,7 @@ import {
   KEYBOARD_LAYOUTS,
 } from '../data/keyboardLayouts';
 import type { KeyboardLayoutId, KeyDef } from '../types';
+import { FINGER_NAMES, pickText, useI18n } from '../utils/i18n';
 import { PixelHandsDiagram } from './PixelIcons';
 
 interface VirtualKeyboardProps {
@@ -25,6 +26,9 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
   showFingerColors = true,
   compact = false,
 }) => {
+  const { lang } = useI18n();
+  const t = (en: string, de: string) => pickText(lang, en, de);
+
   const layoutConfig = KEYBOARD_LAYOUTS[layout];
   const targetMatch = nextChar ? findKeyForChar(layout, nextChar) : null;
 
@@ -76,7 +80,6 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
           compact ? 'h-8 text-xs' : 'h-9 sm:h-10 text-xs sm:text-sm'
         } ${bgClass} ${borderStyle} ${isPressed ? 'pixel-keycap-pressed' : ''}`}
       >
-        {/* Shifted secondary character in top-right corner */}
         {showShiftCorner && (
           <span
             className={`absolute top-0.5 right-1 font-mono leading-none ${
@@ -91,7 +94,6 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
           </span>
         )}
 
-        {/* Primary label */}
         <span
           className={`leading-none ${
             k.isModifier
@@ -102,7 +104,6 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
           {k.isModifier ? k.label : k.label.toUpperCase()}
         </span>
 
-        {/* Physical tactile bump bar on F and J */}
         {k.isHomeBump && (
           <span
             aria-label="Home row tactile bump"
@@ -112,7 +113,6 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
           />
         )}
 
-        {/* Finger zone color strip along bottom edge */}
         {showFingerColors && !isTargetKey && !isTargetShift && !isErrorFlash && !isPressed && (
           <span
             className="absolute bottom-0 left-0 right-0 h-[3px] opacity-75"
@@ -125,15 +125,14 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
 
   return (
     <div className="w-full max-w-4xl mx-auto">
-      {/* Finger & Next-Key Instruction Strip */}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2.5 pixel-card-flat px-3 py-1.5 bg-[#201F1B]">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="font-pixel text-[11px] uppercase tracking-wider text-[#9C978C]">
-              Next Key
+              {t('Next Key', 'Nächste Taste')}
             </span>
             <span className="inline-flex min-w-8 h-7 px-2 items-center justify-center bg-[#D97757] text-[#1C1B18] border-2 border-[#F5B098] font-mono font-bold text-sm">
-              {nextChar ? formatKeyDisplay(nextChar) : 'DONE'}
+              {nextChar ? formatKeyDisplay(nextChar) : t('DONE', 'FERTIG')}
             </span>
           </div>
 
@@ -145,18 +144,20 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
                 style={{ backgroundColor: FINGER_INFO[targetMatch.key.finger].color }}
               />
               <span className="font-pixel text-xs text-[#E8E4DC]">
-                {FINGER_INFO[targetMatch.key.finger].name}
+                {FINGER_NAMES[lang][targetMatch.key.finger]}
               </span>
               {targetMatch.needsShift && targetMatch.shiftSide && (
                 <span className="px-1.5 py-0.5 bg-[#6E9EC9]/20 border border-[#6E9EC9] text-[#8EC0EB] font-pixel text-[10px]">
-                  + {targetMatch.shiftSide === 'shift-left' ? 'LEFT SHIFT' : 'RIGHT SHIFT'}
+                  +{' '}
+                  {targetMatch.shiftSide === 'shift-left'
+                    ? t('LEFT SHIFT', 'LINKS SHIFT')
+                    : t('RIGHT SHIFT', 'RECHTS SHIFT')}
                 </span>
               )}
             </div>
           )}
         </div>
 
-        {/* Compact Pixel Hands Visualizer */}
         <div className="flex items-center gap-3">
           <PixelHandsDiagram activeFingers={activeFingers} compact />
           <span className="hidden md:inline-block px-2 py-0.5 bg-[#262521] border border-[#3E3D37] font-pixel text-[10px] text-[#9C978C]">
@@ -165,7 +166,6 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
         </div>
       </div>
 
-      {/* Flat Pixel Keyboard Frame */}
       <div className="pixel-card p-2 sm:p-2.5 bg-[#191815]">
         <div className="flex flex-col gap-1">
           {layoutConfig.rows.map((row, rowIndex) => (
@@ -178,21 +178,20 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
           ))}
         </div>
 
-        {/* Subtle Home Row Bump Legend */}
         {!compact && (
           <div className="mt-2 pt-1.5 border-t border-[#2E2D28] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9C978C]">
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block w-3 h-[3px] bg-[#E0B15A]" />
-                <span>Tactile bumps on F &amp; J</span>
+                <span>{t('Tactile bumps on F & J', 'Fühlpunkte auf F & J')}</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block w-2.5 h-2.5 bg-[#D97757]" />
-                <span>Next key</span>
+                <span>{t('Next key', 'Nächste Taste')}</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block w-2.5 h-2.5 bg-[#6E9EC9]" />
-                <span>Hold Shift</span>
+                <span>{t('Hold Shift', 'Shift halten')}</span>
               </span>
             </div>
             {showFingerColors && (

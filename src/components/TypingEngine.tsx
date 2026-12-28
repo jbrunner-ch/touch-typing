@@ -9,11 +9,11 @@ import {
   VolumeX,
 } from 'lucide-react';
 import {
-  FINGER_INFO,
   formatKeyDisplay,
   getFingerForChar,
 } from '../data/keyboardLayouts';
 import type { KeyboardLayoutId, LessonNode, UserPreferences } from '../types';
+import { FINGER_NAMES, pickText, useI18n } from '../utils/i18n';
 import { playKeyClick, playKeyError, playLessonComplete } from '../utils/sound';
 import {
   PixelBoltIcon,
@@ -58,6 +58,10 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
   onNextLesson,
   onBackToPath,
 }) => {
+  const { lang } = useI18n();
+  const t = (en: string, de: string) => pickText(lang, en, de);
+  const resolvedBackLabel =
+    backLabel === 'Home' ? t('Home', 'Start') : t('Path', 'Pfad');
   const prompt = lesson.promptText;
   const [typedText, setTypedText] = useState<string>('');
   const [totalKeystrokes, setTotalKeystrokes] = useState<number>(0);
@@ -279,7 +283,7 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
             className="pixel-btn pixel-btn-secondary px-3 py-1.5 text-xs shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">{backLabel}</span>
+            <span className="hidden sm:inline">{resolvedBackLabel}</span>
           </button>
 
           {/* Animated Lesson Progress Bar */}
@@ -306,7 +310,7 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              title="Toggle Virtual Keyboard"
+              title={t('Toggle Virtual Keyboard', 'Bildschirmtastatur ein/aus')}
               onClick={() =>
                 onUpdatePreferences({ showKeyboard: !preferences.showKeyboard })
               }
@@ -318,7 +322,7 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
             </button>
             <button
               type="button"
-              title="Toggle Sound Effects"
+              title={t('Toggle Sound Effects', 'Tastentöne ein/aus')}
               onClick={() =>
                 onUpdatePreferences({ soundEnabled: !preferences.soundEnabled })
               }
@@ -334,7 +338,7 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
               <button
                 id="typing-restart-btn"
                 type="button"
-                title="Restart Lesson"
+                title={t('Restart Lesson', 'Lektion neu starten')}
                 onClick={resetLesson}
                 className="pixel-btn pixel-btn-secondary px-2.5 py-1.5 text-xs"
               >
@@ -357,13 +361,15 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
                   <div className="font-pixel text-lg text-[#D97757]">{liveMetrics.wpm}</div>
                 </div>
                 <span className="font-mono text-[11px] text-[#9C978C]">
-                  Goal {lesson.targetWpm}
+                  {t('Goal', 'Ziel')} {lesson.targetWpm}
                 </span>
               </div>
 
               <div className="pixel-card-flat px-3 py-2 bg-[#24231E] flex items-center justify-between">
                 <div>
-                  <div className="font-pixel text-[10px] text-[#9C978C]">ACCURACY</div>
+                  <div className="font-pixel text-[10px] text-[#9C978C]">
+                    {t('ACCURACY', 'GENAUIGKEIT')}
+                  </div>
                   <div
                     className={`font-pixel text-lg ${
                       liveMetrics.accuracy >= lesson.targetAccuracy
@@ -377,7 +383,7 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
                   </div>
                 </div>
                 <span className="font-mono text-[11px] text-[#9C978C]">
-                  Goal {lesson.targetAccuracy}%
+                  {t('Goal', 'Ziel')} {lesson.targetAccuracy}%
                 </span>
               </div>
 
@@ -386,12 +392,16 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
                   <div className="font-pixel text-[10px] text-[#9C978C]">COMBO</div>
                   <div className="font-pixel text-lg text-[#6E9EC9]">{combo}×</div>
                 </div>
-                <span className="font-mono text-[11px] text-[#9C978C]">Streak</span>
+                <span className="font-mono text-[11px] text-[#9C978C]">
+                  {t('Streak', 'Serie')}
+                </span>
               </div>
 
               <div className="pixel-card-flat px-3 py-2 bg-[#24231E] flex items-center justify-between">
                 <div>
-                  <div className="font-pixel text-[10px] text-[#9C978C]">REWARD</div>
+                  <div className="font-pixel text-[10px] text-[#9C978C]">
+                    {t('REWARD', 'BELOHNUNG')}
+                  </div>
                   <div className="font-pixel text-lg text-[#E0B15A]">+{lesson.xpReward}</div>
                 </div>
                 <PixelBoltIcon size={18} />
@@ -425,7 +435,7 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
               {!focused && (
                 <div className="absolute inset-0 z-10 bg-[#151412]/80 flex items-center justify-center">
                   <div className="pixel-card px-5 py-3 bg-[#262521] border-[#D97757] font-pixel text-xs sm:text-sm text-[#E8E4DC]">
-                    CLICK HERE TO RESUME TYPING
+                    {t('CLICK HERE TO RESUME TYPING', 'HIER KLICKEN UM WEITERZUTIPPEN')}
                   </div>
                 </div>
               )}
@@ -457,7 +467,10 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
               <div className="mt-3 pt-2.5 border-t border-[#292823] flex flex-wrap items-center justify-between gap-2 text-xs text-[#9C978C]">
                 <span>{lesson.subtitle}</span>
                 <span className="font-mono text-[11px] text-[#7D796F]">
-                  Backspace corrects · Alt+R restarts · Esc returns to path
+                  {t(
+                    'Backspace corrects · Alt+R restarts · Esc returns',
+                    'Backspace korrigiert · Alt+R Neustart · Esc Zurück'
+                  )}
                 </span>
               </div>
             </motion.div>
@@ -491,7 +504,6 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
                 <PixelMascot size={64} mood={summary.stars >= 2 ? 'happy' : 'idle'} />
               </motion.div>
 
-              {/* Animated Pixel Stars */}
               <div className="flex items-center gap-2.5 mb-3">
                 {[1, 2, 3].map((s) => (
                   <motion.div
@@ -507,52 +519,58 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
 
               <h1 className="font-pixel text-2xl sm:text-3xl text-[#E8E4DC]">
                 {summary.stars === 3
-                  ? 'Masterful Run!'
+                  ? t('Masterful Run!', 'Meisterhafte Runde!')
                   : summary.stars === 2
-                    ? 'Lesson Complete!'
-                    : 'Nice Effort!'}
+                    ? t('Lesson Complete!', 'Lektion geschafft!')
+                    : t('Nice Effort!', 'Gut gemacht!')}
               </h1>
               <p className="text-sm text-[#9C978C] mt-1">{summary.lesson.title}</p>
             </div>
 
-            {/* 4 Key Summary Metrics */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
               <div className="pixel-well p-4 text-center">
-                <div className="font-pixel text-[10px] text-[#9C978C] mb-1">XP EARNED</div>
+                <div className="font-pixel text-[10px] text-[#9C978C] mb-1">
+                  {t('XP EARNED', 'XP ERHALTEN')}
+                </div>
                 <div className="font-pixel text-xl text-[#E0B15A] flex items-center justify-center gap-1">
                   <PixelBoltIcon size={16} />+{summary.xpEarned}
                 </div>
               </div>
 
               <div className="pixel-well p-4 text-center">
-                <div className="font-pixel text-[10px] text-[#9C978C] mb-1">SPEED</div>
+                <div className="font-pixel text-[10px] text-[#9C978C] mb-1">
+                  {t('SPEED', 'TEMPO')}
+                </div>
                 <div className="font-pixel text-xl text-[#D97757]">{summary.wpm} WPM</div>
                 <div className="font-mono text-[10px] text-[#9C978C] mt-0.5">
-                  Target {summary.lesson.targetWpm}
+                  {t('Target', 'Ziel')} {summary.lesson.targetWpm}
                 </div>
               </div>
 
               <div className="pixel-well p-4 text-center">
-                <div className="font-pixel text-[10px] text-[#9C978C] mb-1">ACCURACY</div>
+                <div className="font-pixel text-[10px] text-[#9C978C] mb-1">
+                  {t('ACCURACY', 'GENAUIGKEIT')}
+                </div>
                 <div className="font-pixel text-xl text-[#6B9E5E]">{summary.accuracy}%</div>
                 <div className="font-mono text-[10px] text-[#9C978C] mt-0.5">
-                  Target {summary.lesson.targetAccuracy}%
+                  {t('Target', 'Ziel')} {summary.lesson.targetAccuracy}%
                 </div>
               </div>
 
               <div className="pixel-well p-4 text-center">
-                <div className="font-pixel text-[10px] text-[#9C978C] mb-1">TIME</div>
+                <div className="font-pixel text-[10px] text-[#9C978C] mb-1">
+                  {t('TIME', 'ZEIT')}
+                </div>
                 <div className="font-pixel text-xl text-[#6E9EC9]">{summary.durationSec}s</div>
               </div>
             </div>
 
-            {/* Most Error-Prone Key Callout */}
             <div className="pixel-well p-4 mb-6 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <PixelTargetIcon size={22} />
                 <div>
                   <div className="font-pixel text-[10px] text-[#9C978C] uppercase">
-                    Most Error-Prone Key
+                    {t('Most Error-Prone Key', 'Fehleranfälligste Taste')}
                   </div>
                   {summary.mostErrorKey ? (
                     <div className="text-sm text-[#E8E4DC] mt-0.5">
@@ -561,17 +579,19 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
                       </span>
                       <span className="text-[#9C978C]">
                         ({summary.mostErrorCount}{' '}
-                        {summary.mostErrorCount === 1 ? 'miss' : 'misses'}
+                        {summary.mostErrorCount === 1
+                          ? t('miss', 'Fehler')
+                          : t('misses', 'Fehler')}
                         {(() => {
                           const finger = getFingerForChar(layout, summary.mostErrorKey);
-                          return finger ? ` · ${FINGER_INFO[finger].name}` : '';
+                          return finger ? ` · ${FINGER_NAMES[lang][finger]}` : '';
                         })()}
                         )
                       </span>
                     </div>
                   ) : (
                     <div className="text-sm text-[#8FC082] font-semibold mt-0.5">
-                      None — Flawless 100% Precision!
+                      {t('None — Flawless 100% Precision!', 'Keine — Perfekte 100% Genauigkeit!')}
                     </div>
                   )}
                 </div>
@@ -579,12 +599,12 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
 
               {summary.stars < 3 && (
                 <span className="font-mono text-xs text-[#9C978C]">
-                  Reach {summary.lesson.targetWpm} WPM &amp; {summary.lesson.targetAccuracy}% for 3★
+                  {t('Reach', 'Ziel:')} {summary.lesson.targetWpm} WPM &amp;{' '}
+                  {summary.lesson.targetAccuracy}% {t('for 3★', 'für 3★')}
                 </span>
               )}
             </div>
 
-            {/* Tactile Summary Actions */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 id="summary-back-btn"
@@ -593,7 +613,7 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
                 className="pixel-btn pixel-btn-secondary px-4 py-2.5 text-xs sm:text-sm"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Back to Path
+                {t('Back', 'Zurück')}
               </button>
 
               <div className="flex items-center gap-3">
@@ -604,7 +624,7 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
                   className="pixel-btn pixel-btn-blue px-4 py-2.5 text-xs sm:text-sm"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  Retry
+                  {t('Retry', 'Nochmal')}
                 </button>
 
                 {hasNextLesson && (
@@ -614,7 +634,7 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
                     onClick={onNextLesson}
                     className="pixel-btn pixel-btn-primary px-5 py-2.5 text-xs sm:text-sm"
                   >
-                    Next Lesson
+                    {t('Next Lesson', 'Nächste Lektion')}
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 )}

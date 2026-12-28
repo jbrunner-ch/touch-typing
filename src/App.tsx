@@ -32,6 +32,12 @@ import {
   signOutUser,
 } from './utils/firebase';
 import {
+  countryToLanguage,
+  detectCountryByIP,
+  getCachedGeoCountry,
+  LanguageProvider,
+} from './utils/i18n';
+import {
   adaptPlanForLayout,
   createQuickStarterLesson,
   createWeakKeyQuickDrill,
@@ -58,6 +64,9 @@ function getLegalPageFromPath(pathname: string): LegalPageId | null {
 
 export function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
+  const [detectedCountry, setDetectedCountry] = useState<string | null>(() =>
+    getCachedGeoCountry()
+  );
   const [appView, setAppView] = useState<'landing' | 'onboarding' | 'dashboard'>(() => {
     const initial = loadAppState();
     return initial.onboardingCompleted && initial.plan.length > 0 ? 'dashboard' : 'landing';
@@ -68,6 +77,46 @@ export function App() {
   const [legalPage, setLegalPage] = useState<LegalPageId | null>(null);
   const [standaloneLegalPage, setStandaloneLegalPage] = useState<LegalPageId | null>(() =>
     typeof window !== 'undefined' ? getLegalPageFromPath(window.location.pathname) : null
+  );
+
+  // Automatic one-time IP country lookup when language preference is 'auto'
+  useEffect(() => {
+    let active = true;
+    if ((state.preferences.language ?? 'auto') === 'auto' && !detectedCountry) {
+      detectCountryByIP().then((code) => {
+        if (active && code) setDetectedCountry(code);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [state.preferences.language, detectedCountry]);
+
+  const resolvedLang = useMemo(() => {
+    const pref = state.preferences.language ?? 'auto';
+    if (pref === 'en' || pref === 'de') return pref;
+    return countryToLanguage(detectedCountry);
+  }, [state.preferences.language, detectedCountry]);
+
+  useEffect(() => {
+    document.documentElement.lang = resolvedLang;
+  }, [resolvedLang]);
+
+  const setLanguagePreference = useCallback((pref: 'auto' | 'en' | 'de') => {
+    setState((prev) => ({
+      ...prev,
+      preferences: { ...prev.preferences, language: pref },
+    }));
+  }, []);
+
+  const i18nValue = useMemo(
+    () => ({
+      lang: resolvedLang,
+      preference: state.preferences.language ?? 'auto',
+      detectedCountry,
+      setLanguagePreference,
+    }),
+    [resolvedLang, state.preferences.language, detectedCountry, setLanguagePreference]
   );
 
   // Sync browser Back/Forward with standalone legal routes
@@ -444,128 +493,127 @@ export function App() {
     </>
   );
 
-  // Standalone legal pages for direct links (e.g. Google OAuth Branding /privacy, /terms, /imprint)
-  if (standaloneLegalPage) {
-    return (
-      <LegalPage
-        activePage={standaloneLegalPage}
-        onSelectPage={navigateToLegalPage}
-        onBackHome={navigateHome}
-      />
-    );
-  }
-
-  // Interactive Typing Engine (reachable both from LearningPath and Quick Lesson on LandingPage)
-  if (activeLesson) {
-    const isFromLanding = !hasExistingPlan || appView === 'landing';
-    return (
-      <>
-        <TypingEngine
-          key={activeLesson.id}
-          lesson={activeLesson}
-          layout={state.layout}
-          preferences={state.preferences}
-          hasNextLesson={Boolean(nextLessonAfterActive)}
-          backLabel={isFromLanding ? 'Home' : 'Path'}
-          onUpdatePreferences={handleUpdatePreferences}
-          onCompleteLesson={handleCompleteLesson}
-          onNextLesson={() => {
-            if (nextLessonAfterActive) {
-              setActiveLesson(nextLessonAfterActive);
-            } else {
-              setActiveLesson(null);
-            }
-          }}
-          onBackToPath={() => setActiveLesson(null)}
+  const renderActiveView = () => {
+    if (standaloneLegalPage) {
+      return (
+        <LegalPage
+          activePage={standaloneLegalPage}
+          onSelectPage={navigateToLegalPage}
+          onBackHome={navigateHome}
         />
-        {sharedModals}
-      </>
-    );
-  }
+      );
+    }
 
-  // View 0: Start / Landing Page (default for new visitors, or via logo click)
-  if (appView === 'landing') {
+    if (activeLesson) {
+      const isFromLanding = !hasExistingPlan || appView === 'landing';
+      return (
+        <>
+          <TypingEngine
+            key={activeLesson.id}
+            lesson={activeLesson}
+            layout={state.layout}
+            preferences={state.preferences}
+            hasNextLesson={Boolean(nextLessonAfterActive)}
+            backLabel={isFromLanding ? 'Home' : 'Path'}
+            onUpdatePreferences={handleUpdatePreferences}
+            onCompleteLesson={handleCompleteLesson}
+            onNextLesson={() => {
+              if (nextLessonAfterActive) {
+                setActiveLesson(nextLessonAfterActive);
+              } else {
+                setActiveLesson(null);
+              }
+            }}
+            onBackToPath={() => setActiveLesson(null)}
+          />
+          {sharedModals}
+        </>
+      );
+    }
+
+    if (appView === 'landing') {
+      return (
+        <div className="min-h-screen flex flex-col bg-[#1C1B18]">
+          <div className="flex-1">
+            <LandingPage
+              initialLayout={state.layout}
+              authUser={authUser}
+              hasExistingPlan={hasExistingPlan}
+              onStartQuiz={handleStartQuizFromLanding}
+              onStartQuickLesson={handleStartQuickLessonFromLanding}
+              onResumeDashboard={hasExistingPlan ? () => setAppView('dashboard') : undefined}
+              onOpenAuth={handleOpenAuth}
+            />
+          </div>
+          <Footer onOpenLegal={navigateToLegalPage} />
+          {sharedModals}
+        </div>
+      );
+    }
+
+    if (appView === 'onboarding' || !hasExistingPlan) {
+      return (
+        <div className="min-h-screen flex flex-col bg-[#1C1B18]">
+          <div className="flex-1">
+            <Onboarding
+              initialLayout={state.layout}
+              soundEnabled={state.preferences.soundEnabled}
+              authUser={authUser}
+              onSignIn={handleOpenAuth}
+              onBackToLanding={() => setAppView('landing')}
+              onComplete={handleCompleteOnboarding}
+            />
+          </div>
+          <Footer onOpenLegal={navigateToLegalPage} compact />
+          {sharedModals}
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen flex flex-col bg-[#1C1B18]">
         <div className="flex-1">
-          <LandingPage
-            initialLayout={state.layout}
-            authUser={authUser}
-            hasExistingPlan={hasExistingPlan}
-            onStartQuiz={handleStartQuizFromLanding}
-            onStartQuickLesson={handleStartQuickLessonFromLanding}
-            onResumeDashboard={hasExistingPlan ? () => setAppView('dashboard') : undefined}
-            onOpenAuth={handleOpenAuth}
-          />
-        </div>
-        <Footer onOpenLegal={navigateToLegalPage} />
-        {sharedModals}
-      </div>
-    );
-  }
-
-  // View 1: Onboarding Quiz (Guest-first, optional Sign-In button in header)
-  if (appView === 'onboarding' || !hasExistingPlan) {
-    return (
-      <div className="min-h-screen flex flex-col bg-[#1C1B18]">
-        <div className="flex-1">
-          <Onboarding
-            initialLayout={state.layout}
-            soundEnabled={state.preferences.soundEnabled}
-            authUser={authUser}
-            onSignIn={handleOpenAuth}
-            onBackToLanding={() => setAppView('landing')}
-            onComplete={handleCompleteOnboarding}
-          />
-        </div>
-        <Footer onOpenLegal={navigateToLegalPage} compact />
-        {sharedModals}
-      </div>
-    );
-  }
-
-  // View 2: Personalized Learning Path Dashboard + Footer + Modals
-  return (
-    <div className="min-h-screen flex flex-col bg-[#1C1B18]">
-      <div className="flex-1">
-        <LearningPath
-          state={state}
-          authUser={authUser}
-          syncStatus={syncStatus}
-          onSignIn={handleOpenAuth}
-          onGoHome={() => setAppView('landing')}
-          onStartLesson={(lesson) => setActiveLesson(lesson)}
-          onStartWeakKeyDrill={handleStartWeakKeyDrill}
-          onOpenSettings={() => setSettingsOpen(true)}
-        />
-      </div>
-
-      <Footer onOpenLegal={navigateToLegalPage} />
-
-      <AnimatePresence>
-        {settingsOpen && (
-          <SettingsModal
+          <LearningPath
             state={state}
             authUser={authUser}
-            needsEmailVerification={needsEmailVerification}
             syncStatus={syncStatus}
-            onOpenAuth={handleOpenAuth}
-            onSignOut={handleSignOut}
-            onDeleteCloudAccount={handleDeleteCloudAccount}
-            onClose={() => setSettingsOpen(false)}
-            onChangeLayout={handleChangeLayout}
-            onChangeDailyMinutes={handleChangeDailyMinutes}
-            onUpdatePreferences={handleUpdatePreferences}
-            onImportState={handleImportState}
-            onRetakeQuiz={handleRetakeQuiz}
-            onResetAll={handleResetAll}
+            onSignIn={handleOpenAuth}
+            onGoHome={() => setAppView('landing')}
+            onStartLesson={(lesson) => setActiveLesson(lesson)}
+            onStartWeakKeyDrill={handleStartWeakKeyDrill}
+            onOpenSettings={() => setSettingsOpen(true)}
           />
-        )}
-      </AnimatePresence>
+        </div>
 
-      {sharedModals}
-    </div>
-  );
+        <Footer onOpenLegal={navigateToLegalPage} />
+
+        <AnimatePresence>
+          {settingsOpen && (
+            <SettingsModal
+              state={state}
+              authUser={authUser}
+              needsEmailVerification={needsEmailVerification}
+              syncStatus={syncStatus}
+              onOpenAuth={handleOpenAuth}
+              onSignOut={handleSignOut}
+              onDeleteCloudAccount={handleDeleteCloudAccount}
+              onClose={() => setSettingsOpen(false)}
+              onChangeLayout={handleChangeLayout}
+              onChangeDailyMinutes={handleChangeDailyMinutes}
+              onUpdatePreferences={handleUpdatePreferences}
+              onImportState={handleImportState}
+              onRetakeQuiz={handleRetakeQuiz}
+              onResetAll={handleResetAll}
+            />
+          )}
+        </AnimatePresence>
+
+        {sharedModals}
+      </div>
+    );
+  };
+
+  return <LanguageProvider value={i18nValue}>{renderActiveView()}</LanguageProvider>;
 }
 
 export default App;

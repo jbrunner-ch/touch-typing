@@ -21,6 +21,8 @@ import {
   signUpWithEmail,
 } from '../utils/firebase';
 
+import { pickText, useI18n } from '../utils/i18n';
+
 type AuthTab = 'signin' | 'signup' | 'reset';
 
 interface AuthModalProps {
@@ -31,10 +33,6 @@ interface AuthModalProps {
   onClose: () => void;
 }
 
-/**
- * Optional, user-triggered Sign-In modal (NEVER shown automatically).
- * Supports Google, GitHub, and Email/Password with mandatory Email Verification.
- */
 export const AuthModal: React.FC<AuthModalProps> = ({
   authUser,
   needsEmailVerification,
@@ -42,6 +40,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onOpenLegalPrivacy,
   onClose,
 }) => {
+  const { lang } = useI18n();
+  const t = (en: string, de: string) => pickText(lang, en, de);
+
   const [tab, setTab] = useState<AuthTab>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -86,7 +87,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setFeedback(null);
 
     if (!email.trim()) {
-      setFeedback({ type: 'err', msg: 'Please enter your email address.' });
+      setFeedback({ type: 'err', msg: t('Please enter your email address.', 'Bitte gib deine E-Mail-Adresse ein.') });
       return;
     }
 
@@ -99,12 +100,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
 
     if (password.length < 6) {
-      setFeedback({ type: 'err', msg: 'Password must be at least 6 characters long.' });
+      setFeedback({
+        type: 'err',
+        msg: t('Password must be at least 6 characters long.', 'Passwort muss mindestens 6 Zeichen lang sein.'),
+      });
       return;
     }
 
     if (tab === 'signup' && password !== confirmPassword) {
-      setFeedback({ type: 'err', msg: 'Passwords do not match.' });
+      setFeedback({ type: 'err', msg: t('Passwords do not match.', 'Passwörter stimmen nicht überein.') });
       return;
     }
 
@@ -119,7 +123,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       if (tab === 'signup' || !outcome.user.emailVerified) {
         setFeedback({
           type: 'ok',
-          msg: 'Verification email sent! Please click the link in your inbox before syncing.',
+          msg: t(
+            'Verification email sent! Please click the link in your inbox before syncing.',
+            'Bestätigungs-E-Mail gesendet! Bitte klicke den Link in deinem Postfach vor dem Sync.'
+          ),
         });
       } else {
         onClose();
@@ -146,7 +153,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } else {
       setFeedback({
         type: 'warn',
-        msg: 'Email not verified yet. Please click the link sent to your inbox, then check again.',
+        msg: t(
+          'Email not verified yet. Please click the link sent to your inbox, then check again.',
+          'E-Mail noch nicht bestätigt. Klicke bitte den Link in deinem Postfach und prüfe erneut.'
+        ),
       });
     }
   };
@@ -168,21 +178,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         transition={{ duration: 0.16 }}
         className="w-full max-w-md pixel-card bg-[#24231E] border-[#545249] overflow-hidden"
       >
-        {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b-2 border-[#3E3D37] bg-[#201F1B]">
           <div>
             <h2 id="auth-modal-title" className="font-pixel text-base text-[#E8E4DC]">
-              {needsEmailVerification ? 'Verify Your Email' : 'Optional Cloud Sync'}
+              {needsEmailVerification
+                ? t('Verify Your Email', 'E-Mail bestätigen')
+                : t('Optional Cloud Sync', 'Optionaler Cloud-Sync')}
             </h2>
             <p className="text-[11px] text-[#9C978C] mt-0.5">
-              Sync XP, streaks &amp; progress across devices. Guests always work free.
+              {t(
+                'Sync XP, streaks & progress across devices. Guests always work free.',
+                'Synchronisiere XP, Serien & Fortschritt. Gastmodus ist immer kostenlos.'
+              )}
             </p>
           </div>
           <button
             id="close-auth-btn"
             type="button"
             onClick={onClose}
-            aria-label="Close Sign-In dialog"
+            aria-label={t('Close Sign-In dialog', 'Anmeldung schliessen')}
             className="pixel-btn pixel-btn-secondary p-1.5"
           >
             <X className="w-4 h-4" />
@@ -195,10 +209,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <div className="pixel-well p-4 text-center space-y-2">
                 <MailCheck className="w-9 h-9 text-[#E0B15A] mx-auto" />
                 <p className="text-sm text-[#E8E4DC] font-medium">
-                  Check <span className="font-mono text-[#D97757]">{authUser.email}</span>
+                  {t('Check', 'Prüfe')}{' '}
+                  <span className="font-mono text-[#D97757]">{authUser.email}</span>
                 </p>
                 <p className="text-xs text-[#9C978C] leading-relaxed">
-                  We sent a verification link to confirm your email address. Once verified, your typing progress will automatically sync to the cloud.
+                  {t(
+                    'We sent a verification link to confirm your email address. Once verified, your typing progress will automatically sync to the cloud.',
+                    'Wir haben dir einen Bestätigungslink gesendet. Nach der Bestätigung startet dein Cloud-Sync automatisch.'
+                  )}
                 </p>
               </div>
 
@@ -209,7 +227,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 className="w-full pixel-btn pixel-btn-sage py-2.5 text-xs"
               >
                 <RefreshCw className="w-4 h-4" />
-                I&apos;ve Verified — Check Now
+                {t("I've Verified — Check Now", 'Bestätigt — Jetzt prüfen')}
               </button>
 
               <div className="flex items-center justify-between gap-2">
@@ -220,7 +238,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   className="pixel-btn pixel-btn-secondary px-3 py-2 text-[11px]"
                 >
                   <Mail className="w-3.5 h-3.5" />
-                  Resend Link
+                  {t('Resend Link', 'Link erneut senden')}
                 </button>
                 <button
                   type="button"
@@ -231,13 +249,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   }}
                   className="text-xs text-[#9C978C] hover:text-[#E8E4DC] underline cursor-pointer"
                 >
-                  Sign Out
+                  {t('Sign Out', 'Abmelden')}
                 </button>
               </div>
             </div>
           ) : (
             <>
-              {/* OAuth Buttons: Google & GitHub */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button
                   id="auth-google-btn"
@@ -275,20 +292,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </button>
               </div>
 
-              {/* Divider */}
               <div className="flex items-center gap-3 text-[10px] font-pixel text-[#7D796F]">
                 <span className="flex-1 h-[2px] bg-[#3E3D37]" />
-                <span>OR EMAIL</span>
+                <span>{t('OR EMAIL', 'ODER E-MAIL')}</span>
                 <span className="flex-1 h-[2px] bg-[#3E3D37]" />
               </div>
 
-              {/* Mode Switch Tabs */}
               <div className="grid grid-cols-3 gap-1.5">
                 {(
                   [
-                    { id: 'signin', label: 'Sign In' },
-                    { id: 'signup', label: 'Register' },
-                    { id: 'reset', label: 'Reset' },
+                    { id: 'signin', label: t('Sign In', 'Anmelden') },
+                    { id: 'signup', label: t('Register', 'Registrieren') },
+                    { id: 'reset', label: t('Reset', 'Reset') },
                   ] as const
                 ).map((item) => (
                   <button

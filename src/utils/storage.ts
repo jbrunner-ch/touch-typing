@@ -38,6 +38,7 @@ export function createDefaultState(defaultLayout: KeyboardLayoutId = 'CH'): AppS
       soundEnabled: true,
       showKeyboard: true,
       showFingerColors: true,
+      language: 'auto',
     },
   };
 }

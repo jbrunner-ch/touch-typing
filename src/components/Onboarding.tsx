@@ -26,6 +26,7 @@ import type {
   OnboardingTestResult,
 } from '../types';
 import { playKeyClick, playKeyError } from '../utils/sound';
+import { FINGER_NAMES, pickText, useI18n } from '../utils/i18n';
 import { KeyCraftLogo } from './KeyCraftLogo';
 import {
   PixelBoltIcon,
@@ -130,6 +131,9 @@ export const Onboarding: React.FC<OnboardingProps> = ({
   onBackToLanding,
   onComplete,
 }) => {
+  const { lang } = useI18n();
+  const t = (en: string, de: string) => pickText(lang, en, de);
+
   const [step, setStep] = useState<number>(1);
   const [layout, setLayout] = useState<KeyboardLayoutId>(initialLayout);
   const [blindLevel, setBlindLevel] = useState<BlindTypingLevel>('sometimes');
@@ -382,13 +386,31 @@ export const Onboarding: React.FC<OnboardingProps> = ({
         : 'idle';
 
   const mascotSpeech = [
-    "Welcome to KeyCraft! First, pick the keyboard sitting on your desk.",
-    "Be honest — this helps me tune your home-row guidance and pacing.",
-    "Tap the number of fingers you currently use to type.",
+    t(
+      'Welcome to KeyCraft! First, pick the keyboard sitting on your desk.',
+      'Willkommen bei KeyCraft! Wähle zuerst dein Tastaturlayout.'
+    ),
+    t(
+      'Be honest — this helps me tune your home-row guidance and pacing.',
+      'Sei ehrlich — so passe ich Grundreihen-Übungen und Tempo perfekt an.'
+    ),
+    t(
+      'Tap the number of fingers you currently use to type.',
+      'Wähle aus, mit wie vielen Fingern du aktuell tippst.'
+    ),
     testStatus === 'finished'
-      ? 'Diagnostic complete! I mapped out your exact speed and weak keys.'
-      : `Type naturally for ${testDuration}s so I can measure your WPM & error keys.`,
-    'Pick your pace! I will generate your personal pixel training path.',
+      ? t(
+          'Diagnostic complete! I mapped out your exact speed and weak keys.',
+          'Diagnose fertig! Ich habe dein Tempo und deine Schwachstellen erkannt.'
+        )
+      : t(
+          `Type naturally for ${testDuration}s so I can measure your WPM & error keys.`,
+          `Tippe einfach ${testDuration}s lang, damit ich WPM & Fehler-Tasten messen kann.`
+        ),
+    t(
+      'Pick your pace! I will generate your personal pixel training path.',
+      'Wähle dein Ziel! Ich erstelle deinen persönlichen Lernpfad.'
+    ),
   ][step - 1];
 
   return (
@@ -440,11 +462,14 @@ export const Onboarding: React.FC<OnboardingProps> = ({
               id="onboarding-signin-btn"
               type="button"
               onClick={onSignIn}
-              title="Optional: Sign in with Google to restore or sync your progress"
+              title={t(
+                'Optional: Sign in to restore or sync your progress',
+                'Optional: Anmelden, um Fortschritte zu synchronisieren'
+              )}
               className="pixel-btn pixel-btn-secondary px-2.5 py-1.5 text-[11px] shrink-0"
             >
               <LogIn className="w-3.5 h-3.5 text-[#D97757]" />
-              <span className="hidden sm:inline">Sign In</span>
+              <span className="hidden sm:inline">{t('Sign In', 'Anmelden')}</span>
             </button>
           )}
         </div>
@@ -821,10 +846,18 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                         <div className="mt-4 pt-3 border-t border-[#2B2924] flex items-center justify-between text-xs text-[#9C978C]">
                           <span className="font-pixel text-[#E0B15A]">
                             {testFocused
-                              ? 'START TYPING NOW — TIMER BEGINS ON FIRST KEY'
-                              : 'CLICK HERE TO FOCUS & START TYPING'}
+                              ? t(
+                                  'START TYPING NOW — TIMER BEGINS ON FIRST KEY',
+                                  'JETZT TIPPEN — TIMER STARTET BEI ERSTER TASTE'
+                                )
+                              : t(
+                                  'CLICK HERE TO FOCUS & START TYPING',
+                                  'HIER KLICKEN & LOSLEGEN'
+                                )}
                           </span>
-                          <span className="font-mono">{passage.length} chars</span>
+                          <span className="font-mono">
+                            {passage.length} {t('chars', 'Zeichen')}
+                          </span>
                         </div>
                       )}
                     </motion.div>
@@ -839,7 +872,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                             className="pixel-btn pixel-btn-secondary px-3 py-1.5 text-xs"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
-                            Restart
+                            {t('Restart', 'Neu starten')}
                           </button>
                         )}
                         {testStatus === 'running' && typedText.length >= 20 && (
@@ -848,7 +881,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                             onClick={() => finalizeTest(false)}
                             className="pixel-btn pixel-btn-blue px-3 py-1.5 text-xs"
                           >
-                            Finish Early
+                            {t('Finish Early', 'Vorzeitig beenden')}
                           </button>
                         )}
                       </div>
@@ -859,7 +892,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                         onClick={() => finalizeTest(true)}
                         className="text-xs font-pixel text-[#9C978C] hover:text-[#E8E4DC] underline cursor-pointer"
                       >
-                        Skip Test (Use Estimate)
+                        {t('Skip Test (Use Estimate)', 'Test überspringen (Schätzung)')}
                       </button>
                     </div>
                   </>
@@ -875,8 +908,8 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                         <PixelTargetIcon size={24} />
                         <h2 className="font-pixel text-lg text-[#E8E4DC]">
                           {testResult?.skipped
-                            ? 'Estimated Baseline Ready'
-                            : 'Typing Diagnostic Complete'}
+                            ? t('Estimated Baseline Ready', 'Geschätzte Basis bereit')
+                            : t('Typing Diagnostic Complete', 'Tipp-Diagnose abgeschlossen')}
                         </h2>
                       </div>
                       <button
@@ -885,14 +918,14 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                         className="pixel-btn pixel-btn-secondary px-3 py-1.5 text-xs"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        Retake
+                        {t('Retake', 'Wiederholen')}
                       </button>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="pixel-well p-4">
                         <div className="font-pixel text-[11px] text-[#9C978C] mb-2">
-                          MOST ERROR-PRONE KEYS
+                          {t('MOST ERROR-PRONE KEYS', 'FEHLERANFÄLLIGSTE TASTEN')}
                         </div>
                         {testResult && testResult.weakestKeys.length > 0 ? (
                           <div className="flex flex-wrap gap-2">
@@ -911,15 +944,21 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                         ) : (
                           <p className="text-sm text-[#6B9E5E] font-medium">
                             {testResult?.skipped
-                              ? 'We will detect weak keys automatically during your first lesson.'
-                              : 'Zero weak keys detected — ultra clean precision!'}
+                              ? t(
+                                  'We will detect weak keys automatically during your first lesson.',
+                                  'Schwachstellen erkennen wir automatisch in deiner ersten Lektion.'
+                                )
+                              : t(
+                                  'Zero weak keys detected — ultra clean precision!',
+                                  'Keine Fehler erkannt — extrem sauber getippt!'
+                                )}
                           </p>
                         )}
                       </div>
 
                       <div className="pixel-well p-4">
                         <div className="font-pixel text-[11px] text-[#9C978C] mb-2">
-                          FINGERS TO STRENGTHEN
+                          {t('FINGERS TO STRENGTHEN', 'FINGER ZUM TRAINIEREN')}
                         </div>
                         {testResult && testResult.weakestFingers.length > 0 ? (
                           <div className="flex flex-wrap gap-2">
@@ -929,13 +968,16 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                                 className="px-2.5 py-1 bg-[#262521] border-2 text-xs font-pixel text-[#E8E4DC]"
                                 style={{ borderColor: FINGER_INFO[f].color }}
                               >
-                                {FINGER_INFO[f].name}
+                                {FINGER_NAMES[lang][f]}
                               </span>
                             ))}
                           </div>
                         ) : (
                           <p className="text-sm text-[#9C978C]">
-                            Balanced finger distribution across home row &amp; outer reaches.
+                            {t(
+                              'Balanced finger distribution across home row & outer reaches.',
+                              'Ausgewogene Fingerverteilung auf der gesamten Tastatur.'
+                            )}
                           </p>
                         )}
                       </div>
@@ -955,10 +997,13 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                 transition={{ duration: 0.18 }}
               >
                 <h1 className="font-pixel text-xl sm:text-2xl text-[#E8E4DC] mb-1">
-                  How fast do you want to improve?
+                  {t('How fast do you want to improve?', 'Wie schnell möchtest du besser werden?')}
                 </h1>
                 <p className="text-sm text-[#9C978C] mb-5">
-                  Choose your target timeframe and daily practice rhythm.
+                  {t(
+                    'Choose your target timeframe and daily practice rhythm.',
+                    'Wähle deinen Zielzeitraum und dein tägliches Pensum.'
+                  )}
                 </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -978,7 +1023,13 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                           <span className="inline-block font-pixel text-[10px] px-2 py-0.5 mb-2 bg-[#1C1B18] border border-[#3E3D37] text-[#E0B15A]">
                             {g.badge}
                           </span>
-                          <h2 className="font-pixel text-lg text-[#E8E4DC] mb-1">{g.title}</h2>
+                          <h2 className="font-pixel text-lg text-[#E8E4DC] mb-1">
+                            {g.days === 7
+                              ? t('7-Day Sprint', '7-Tage-Sprint')
+                              : g.days === 14
+                                ? t('14 Days', '14 Tage')
+                                : t('30 Days', '30 Tage')}
+                          </h2>
                           <p className="text-xs text-[#9C978C] leading-relaxed">{g.subtitle}</p>
                         </div>
                       </button>
@@ -989,7 +1040,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                 {/* Daily Commitment Selector */}
                 <div className="mb-6">
                   <h2 className="font-pixel text-xs uppercase tracking-wider text-[#9C978C] mb-2.5">
-                    Daily Commitment
+                    {t('Daily Commitment', 'Tägliches Pensum')}
                   </h2>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {DAILY_OPTIONS.map((d) => {
@@ -1004,7 +1055,9 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                             selected ? 'pixel-option-selected' : 'pixel-option'
                           }`}
                         >
-                          <div className="font-pixel text-sm text-[#E8E4DC]">{d.label}</div>
+                          <div className="font-pixel text-sm text-[#E8E4DC]">
+                            {d.minutes} {t('min / day', 'Min / Tag')}
+                          </div>
                           <div className="text-xs text-[#9C978C] mt-0.5">{d.hint}</div>
                         </button>
                       );
@@ -1016,7 +1069,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                 <div className="pixel-card p-4 bg-[#201F1B] border-[#6B9E5E]">
                   <div className="flex items-center gap-2 font-pixel text-xs text-[#8FC082] uppercase mb-2">
                     <PixelBoltIcon size={16} />
-                    <span>Your Custom Blueprint</span>
+                    <span>{t('Your Custom Blueprint', 'Dein persönlicher Plan')}</span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div className="pixel-well p-2.5">
@@ -1026,23 +1079,25 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                       </div>
                     </div>
                     <div className="pixel-well p-2.5">
-                      <div className="text-[#9C978C] mb-0.5">Baseline</div>
+                      <div className="text-[#9C978C] mb-0.5">{t('Baseline', 'Basis')}</div>
                       <div className="font-pixel text-[#D97757]">
                         {testResult?.wpm ?? 25} WPM · {testResult?.accuracy ?? 92}%
                       </div>
                     </div>
                     <div className="pixel-well p-2.5">
-                      <div className="text-[#9C978C] mb-0.5">Schedule</div>
+                      <div className="text-[#9C978C] mb-0.5">{t('Schedule', 'Plan')}</div>
                       <div className="font-pixel text-[#6E9EC9]">
-                        {goalDays}d · {dailyMinutes}m/day
+                        {goalDays}d · {dailyMinutes}m
                       </div>
                     </div>
                     <div className="pixel-well p-2.5">
-                      <div className="text-[#9C978C] mb-0.5">Weak-Key Focus</div>
+                      <div className="text-[#9C978C] mb-0.5">
+                        {t('Weak-Key Focus', 'Fokus-Tasten')}
+                      </div>
                       <div className="font-mono font-bold text-[#E0B15A] truncate">
                         {testResult && testResult.weakestKeys.length > 0
                           ? testResult.weakestKeys.slice(0, 3).map(formatKeyDisplay).join(' ')
-                          : 'Home Row + Flow'}
+                          : t('Home Row + Flow', 'Grundreihe + Flow')}
                       </div>
                     </div>
                   </div>
@@ -1055,7 +1110,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
         {/* Bottom Navigation Bar */}
         <footer className="mt-8 pt-4 border-t-2 border-[#3E3D37] flex items-center justify-between gap-3">
           <div>
-            {step > 1 && (
+            {step > 1 ? (
               <button
                 id="onboarding-back-btn"
                 type="button"
@@ -1063,8 +1118,19 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                 className="pixel-btn pixel-btn-secondary px-4 py-2.5 text-xs sm:text-sm"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Back
+                {t('Back', 'Zurück')}
               </button>
+            ) : (
+              onBackToLanding && (
+                <button
+                  type="button"
+                  onClick={onBackToLanding}
+                  className="pixel-btn pixel-btn-secondary px-4 py-2.5 text-xs sm:text-sm"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  {t('Home', 'Start')}
+                </button>
+              )
             )}
           </div>
 
@@ -1078,8 +1144,8 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                 className="pixel-btn pixel-btn-primary px-6 py-2.5 text-xs sm:text-sm"
               >
                 {step === 4 && testStatus !== 'finished'
-                  ? 'Complete or Skip Test'
-                  : 'Continue'}
+                  ? t('Complete or Skip Test', 'Test abschliessen oder überspringen')
+                  : t('Continue', 'Weiter')}
                 <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
@@ -1090,7 +1156,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                 className="pixel-btn pixel-btn-sage px-6 py-3 text-xs sm:text-sm"
               >
                 <Sparkles className="w-4 h-4" />
-                Build My Training Path
+                {t('Build My Training Path', 'Lernpfad erstellen')}
               </button>
             )}
           </div>

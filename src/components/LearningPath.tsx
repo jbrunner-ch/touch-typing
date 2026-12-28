@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Cloud, LogIn, Settings, SlidersHorizontal, Zap } from 'lucide-react';
+import { Cloud, LogIn, Settings, Zap } from 'lucide-react';
 import type { CloudSyncStatus } from '../App';
 import { formatKeyDisplay, KEYBOARD_LAYOUTS } from '../data/keyboardLayouts';
 import type { AppState, LessonNode } from '../types';
+import { pickText, useI18n } from '../utils/i18n';
 import { KeyCraftLogo } from './KeyCraftLogo';
 import {
   PixelBoltIcon,
@@ -29,15 +30,8 @@ interface LearningPathProps {
   onOpenSettings: () => void;
 }
 
-const UNIT_STYLES = [
-  { bg: 'bg-[#2E241E]', border: 'border-[#D97757]', badge: 'bg-[#D97757] text-[#1C1B18]' },
-  { bg: 'bg-[#1F272E]', border: 'border-[#6E9EC9]', badge: 'bg-[#6E9EC9] text-[#151412]' },
-  { bg: 'bg-[#20291E]', border: 'border-[#6B9E5E]', badge: 'bg-[#6B9E5E] text-[#151412]' },
-  { bg: 'bg-[#2C271C]', border: 'border-[#E0B15A]', badge: 'bg-[#E0B15A] text-[#151412]' },
-];
-
-// Gentle Duolingo-style S-curve horizontal offsets (in px)
-const NODE_OFFSETS = [0, -52, -74, -40, 0, 48, 72, 42];
+// Gentle, calm S-curve offsets for a clean vertical spine
+const NODE_OFFSETS = [0, -24, 0, 24];
 
 export const LearningPath: React.FC<LearningPathProps> = ({
   state,
@@ -49,9 +43,11 @@ export const LearningPath: React.FC<LearningPathProps> = ({
   onStartWeakKeyDrill,
   onOpenSettings,
 }) => {
+  const { lang } = useI18n();
+  const t = (en: string, de: string) => pickText(lang, en, de);
+
   const { plan, progress, xp, streak, layout, profile, weakKeyStats, recentSessions } = state;
 
-  // Determine first uncompleted lesson as the "Current" node
   const currentLessonId = useMemo(() => {
     const firstIncomplete = plan.find((l) => !progress[l.id]?.completed);
     return firstIncomplete ? firstIncomplete.id : plan[plan.length - 1]?.id ?? null;
@@ -69,14 +65,7 @@ export const LearningPath: React.FC<LearningPathProps> = ({
     [plan, progress]
   );
 
-  const totalStars = useMemo(
-    () =>
-      plan.reduce((acc, l) => acc + (progress[l.id]?.stars ?? 0), 0),
-    [plan, progress]
-  );
-
   const planProgressPct = plan.length > 0 ? Math.round((completedCount / plan.length) * 100) : 0;
-
   const dailyGoalMin = profile?.dailyMinutes ?? 20;
   const dailyPct = Math.min(100, Math.round((state.todayMinutesPracticed / dailyGoalMin) * 100));
 
@@ -100,9 +89,11 @@ export const LearningPath: React.FC<LearningPathProps> = ({
       .slice(0, 6);
   }, [weakKeyStats]);
 
-  // Group plan lessons by unitIndex
   const units = useMemo(() => {
-    const map = new Map<number, { index: number; title: string; description: string; lessons: LessonNode[] }>();
+    const map = new Map<
+      number,
+      { index: number; title: string; description: string; lessons: LessonNode[] }
+    >();
     for (const lesson of plan) {
       const existing = map.get(lesson.unitIndex);
       if (existing) {
@@ -127,10 +118,10 @@ export const LearningPath: React.FC<LearningPathProps> = ({
 
   const goalLabel =
     profile?.goalDays === 7
-      ? '7-Day Sprint'
+      ? t('7-Day Sprint', '7-Tage-Sprint')
       : profile?.goalDays === 30
-        ? '30-Day Mastery'
-        : '14-Day Plan';
+        ? t('30-Day Mastery', '30-Tage-Meisterplan')
+        : t('14-Day Plan', '14-Tage-Plan');
 
   const daysSinceStart = useMemo(() => {
     if (!profile?.completedAt) return 1;
@@ -145,10 +136,10 @@ export const LearningPath: React.FC<LearningPathProps> = ({
 
   return (
     <div className="min-h-screen bg-[#1C1B18] text-[#E8E4DC] flex flex-col">
-      {/* Top Gamified HUD Bar */}
+      {/* Streamlined Top HUD Bar */}
       <header className="sticky top-0 z-30 border-b-2 border-[#3E3D37] bg-[#201F1B]/95 backdrop-blur-xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          {/* Integrated Pixel Wordmark Logo */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
+          {/* Left: Static Wordmark + Layout Chip */}
           <div className="flex items-center gap-3">
             {onGoHome ? (
               <button
@@ -165,54 +156,38 @@ export const LearningPath: React.FC<LearningPathProps> = ({
             <button
               type="button"
               onClick={onOpenSettings}
-              title="Change keyboard layout"
-              className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 bg-[#262521] border-2 border-[#3E3D37] hover:border-[#D97757] font-pixel text-[11px] text-[#E0B15A] cursor-pointer transition-colors"
+              title={t('Change keyboard layout', 'Tastaturlayout ändern')}
+              className="hidden sm:inline-flex items-center px-2 py-0.5 bg-[#262521] border border-[#3E3D37] hover:border-[#D97757] font-pixel text-[10px] text-[#9C978C] hover:text-[#E8E4DC] cursor-pointer transition-colors"
             >
               {KEYBOARD_LAYOUTS[layout].shortName}
             </button>
           </div>
 
-          {/* Right HUD Stats & Settings */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Streak Badge */}
+          {/* Right: Compact Stats + Account + Settings */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <div
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-[#262521] border-2 border-[#3E3D37]"
-              title="Daily practice streak"
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-[#262521] border border-[#3E3D37]"
+              title={t('Daily streak', 'Tägliche Serie')}
             >
-              <PixelFlameIcon size={18} active={streak > 0} />
-              <span className="font-pixel text-xs sm:text-sm text-[#E8E4DC]">{streak}</span>
-              <span className="hidden md:inline font-pixel text-[10px] text-[#9C978C]">DAY</span>
+              <PixelFlameIcon size={16} active={streak > 0} />
+              <span className="font-pixel text-xs text-[#E8E4DC]">{streak}</span>
             </div>
 
-            {/* XP Badge */}
             <div
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-[#262521] border-2 border-[#3E3D37]"
-              title="Total Experience Points"
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-[#262521] border border-[#3E3D37]"
+              title={t('Total XP', 'Gesamt-XP')}
             >
-              <PixelBoltIcon size={17} />
-              <span className="font-pixel text-xs sm:text-sm text-[#E0B15A]">{xp}</span>
-              <span className="hidden md:inline font-pixel text-[10px] text-[#9C978C]">XP</span>
+              <PixelBoltIcon size={15} />
+              <span className="font-pixel text-xs text-[#E0B15A]">{xp}</span>
             </div>
 
-            {/* Stars Badge */}
-            <div
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-[#262521] border-2 border-[#3E3D37]"
-              title="Stars earned"
-            >
-              <PixelStarIcon size={16} filled />
-              <span className="font-pixel text-xs sm:text-sm text-[#E8E4DC]">
-                {totalStars}/{plan.length * 3}
-              </span>
-            </div>
-
-            {/* Optional Account Sync Button (Non-intrusive, zero popups) */}
             {authUser ? (
               <button
                 id="hud-account-btn"
                 type="button"
                 onClick={onOpenSettings}
-                title={`Signed in as ${authUser.email ?? 'user'} (${syncStatus})`}
-                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#262521] border-2 border-[#3E3D37] hover:border-[#6B9E5E] text-xs cursor-pointer transition-colors"
+                title={`${authUser.email ?? ''} (${syncStatus})`}
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#262521] border border-[#3E3D37] hover:border-[#6B9E5E] text-xs cursor-pointer transition-colors"
               >
                 <Cloud
                   className={`w-3.5 h-3.5 ${
@@ -223,8 +198,8 @@ export const LearningPath: React.FC<LearningPathProps> = ({
                         : 'text-[#E0B15A]'
                   }`}
                 />
-                <span className="font-pixel text-[11px] text-[#E8E4DC] max-w-[90px] truncate">
-                  {(authUser.displayName || authUser.email || 'Synced').split(' ')[0]}
+                <span className="font-pixel text-[10px] text-[#E8E4DC] max-w-[80px] truncate">
+                  {(authUser.displayName || authUser.email || 'Sync').split(' ')[0]}
                 </span>
               </button>
             ) : (
@@ -232,110 +207,104 @@ export const LearningPath: React.FC<LearningPathProps> = ({
                 id="hud-signin-btn"
                 type="button"
                 onClick={onSignIn}
-                title="Optional: Sign in with Google to sync progress across devices"
-                className="pixel-btn pixel-btn-secondary px-2.5 py-1.5 text-xs"
+                className="pixel-btn pixel-btn-secondary px-2.5 py-1.5 text-[11px]"
               >
                 <LogIn className="w-3.5 h-3.5 text-[#D97757]" />
-                <span className="hidden md:inline">Sign In</span>
+                <span className="hidden md:inline">{t('Sign In', 'Anmelden')}</span>
               </button>
             )}
 
-            {/* Settings Button */}
             <button
               id="open-settings-btn"
               type="button"
               onClick={onOpenSettings}
-              aria-label="Open Settings"
-              className="pixel-btn pixel-btn-secondary px-2.5 py-1.5 text-xs"
+              aria-label={t('Open Settings', 'Einstellungen öffnen')}
+              className="pixel-btn pixel-btn-secondary px-2.5 py-1.5 text-[11px]"
             >
               <Settings className="w-4 h-4" />
-              <span className="hidden sm:inline">Settings</span>
+              <span className="hidden sm:inline">{t('Settings', 'Einstellungen')}</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Content Grid */}
+      {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {/* Goal Timeframe Progress Banner */}
-        <section className="pixel-card p-4 sm:p-5 mb-7 bg-[#24231E]">
+        {/* Clean Goal Progress Header */}
+        <section className="pixel-card p-4 sm:p-5 mb-8 bg-[#24231E]">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="font-pixel text-[11px] px-2 py-0.5 bg-[#D97757] text-[#1C1B18]">
+                <span className="font-pixel text-[10px] px-2 py-0.5 bg-[#D97757] text-[#1C1B18]">
                   {goalLabel}
                 </span>
-                <span className="font-pixel text-xs text-[#9C978C]">
-                  Day {daysSinceStart} of {profile?.goalDays ?? 14}
+                <span className="font-mono text-xs text-[#9C978C]">
+                  {t('Day', 'Tag')} {daysSinceStart}/{profile?.goalDays ?? 14}
                 </span>
               </div>
               <h1 className="font-pixel text-lg sm:text-xl text-[#E8E4DC]">
                 {allCompleted
-                  ? 'Training Path Mastered!'
-                  : 'Your Personalized Touch Typing Path'}
+                  ? t('Training Path Mastered!', 'Lernpfad gemeistert!')
+                  : t('Your Touch Typing Path', 'Dein 10-Finger-Lernpfad')}
               </h1>
             </div>
 
             <div className="flex items-center gap-3">
               <div className="text-right">
-                <div className="font-pixel text-sm text-[#6B9E5E]">
-                  {completedCount} / {plan.length} LESSONS
+                <div className="font-pixel text-xs sm:text-sm text-[#8FC082]">
+                  {completedCount} / {plan.length} {t('LESSONS', 'LEKTIONEN')}
                 </div>
-                <div className="text-xs text-[#9C978C]">{planProgressPct}% complete</div>
+                <div className="text-[11px] text-[#9C978C]">
+                  {planProgressPct}% {t('complete', 'abgeschlossen')}
+                </div>
               </div>
               {currentLesson && (
                 <button
                   id="hero-continue-btn"
                   type="button"
                   onClick={() => onStartLesson(currentLesson)}
-                  className="pixel-btn pixel-btn-primary px-4 py-2.5 text-xs sm:text-sm"
+                  className="pixel-btn pixel-btn-primary px-4 py-2.5 text-xs"
                 >
-                  <PixelPlayIcon size={14} />
-                  {allCompleted ? 'Replay Final' : 'Continue'}
+                  <PixelPlayIcon size={13} />
+                  {allCompleted ? t('Replay', 'Wiederholen') : t('Continue', 'Weiter')}
                 </button>
               )}
             </div>
           </div>
 
-          {/* Crisp Pixel Progress Bar */}
-          <div className="h-4 bg-[#151412] border-2 border-[#3E3D37] p-0.5">
+          <div className="h-3.5 bg-[#151412] border-2 border-[#3E3D37] p-0.5">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${Math.max(planProgressPct, 3)}%` }}
-              transition={{ duration: 0.45, ease: 'easeOut' }}
-              className="h-full bg-[#6B9E5E] relative"
-            >
-              <div className="absolute inset-x-0 top-0 h-1 bg-[#8FC082]" />
-            </motion.div>
+              transition={{ duration: 0.4, ease: 'easeOut' }}
+              className="h-full bg-[#6B9E5E]"
+            />
           </div>
         </section>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-          {/* LEFT / CENTER: VERTICAL DUOLINGO-STYLE PIXEL PATH */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* LEFT / CENTER: CALM, UNCLUTTERED VERTICAL PATH (NO LOUD COLORED BLOCKS) */}
           <div className="lg:col-span-8 space-y-8">
-            {units.map((unit, uIdx) => {
-              const style = UNIT_STYLES[uIdx % UNIT_STYLES.length];
+            {units.map((unit) => {
+              const unitDoneCount = unit.lessons.filter((l) => progress[l.id]?.completed).length;
               return (
-                <section key={unit.index} className="space-y-6">
-                  {/* Unit Header Banner */}
-                  <div className={`border-2 ${style.border} ${style.bg} p-4 shadow-[0_4px_0_#141310]`}>
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className={`font-pixel text-[11px] px-2 py-0.5 ${style.badge}`}>
-                        UNIT {unit.index}
-                      </span>
-                      <span className="font-mono text-xs text-[#9C978C]">
-                        {unit.lessons.filter((l) => progress[l.id]?.completed).length}/
-                        {unit.lessons.length} done
-                      </span>
-                    </div>
-                    <h2 className="font-pixel text-base sm:text-lg text-[#E8E4DC]">
+                <section key={unit.index}>
+                  {/* Subtle, Unified Unit Divider Line */}
+                  <div className="flex items-center gap-3 mb-6">
+                    <span className="font-pixel text-[10px] px-2 py-0.5 bg-[#262521] border border-[#3E3D37] text-[#9C978C] shrink-0">
+                      {t('UNIT', 'ABSCHNITT')} {unit.index}
+                    </span>
+                    <h2 className="font-pixel text-sm sm:text-base text-[#E8E4DC] truncate">
                       {unit.title.replace(/^Unit \d+:\s*/i, '')}
                     </h2>
-                    <p className="text-xs sm:text-sm text-[#9C978C] mt-0.5">{unit.description}</p>
+                    <span className="flex-1 h-[2px] bg-[#2F2D28]" aria-hidden="true" />
+                    <span className="font-mono text-[11px] text-[#7D796F] shrink-0">
+                      {unitDoneCount}/{unit.lessons.length}
+                    </span>
                   </div>
 
-                  {/* Stepped Vertical S-Curve Nodes */}
-                  <div className="flex flex-col items-center py-2">
+                  {/* Clean Vertical Node Spine */}
+                  <div className="flex flex-col items-center">
                     {unit.lessons.map((lesson, idxInUnit) => {
                       const status = getNodeStatus(lesson);
                       const lessonProg = progress[lesson.id];
@@ -344,153 +313,118 @@ export const LearningPath: React.FC<LearningPathProps> = ({
                       const isLastInUnit = idxInUnit === unit.lessons.length - 1;
 
                       return (
-                        <div
-                          key={lesson.id}
-                          className="flex flex-col items-center w-full"
-                        >
-                          {/* Node + Label Wrapper with responsive horizontal wave */}
+                        <div key={lesson.id} className="flex flex-col items-center w-full">
                           <div
                             style={{ transform: `translateX(${offsetX}px)` }}
                             className="relative flex flex-col items-center max-sm:transform-none!"
                           >
-                            {/* Floating START Callout above Current Node */}
                             {status === 'current' && (
                               <motion.div
-                                animate={{ y: [0, -4, 0] }}
-                                transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-                                className="mb-2 px-3 py-1 bg-[#E8E4DC] text-[#1C1B18] border-2 border-[#D97757] font-pixel text-[11px] tracking-wider shadow-[0_3px_0_#8F432A]"
+                                animate={{ y: [0, -3, 0] }}
+                                transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+                                className="mb-2 px-2.5 py-0.5 bg-[#E8E4DC] text-[#1C1B18] border-2 border-[#D97757] font-pixel text-[10px] tracking-wider shadow-[0_2px_0_#8F432A]"
                               >
-                                START HERE
+                                {t('START', 'START')}
                               </motion.div>
                             )}
 
-                            {/* Tactile Pixel Path Node Button */}
                             <button
                               id={`lesson-node-${lesson.id}`}
                               type="button"
-                              onClick={() =>
-                                setSelectedLessonId(isSelected ? null : lesson.id)
-                              }
-                              className={`relative w-20 h-20 flex flex-col items-center justify-center border-3 cursor-pointer transition-transform active:translate-y-[4px] ${
+                              onClick={() => setSelectedLessonId(isSelected ? null : lesson.id)}
+                              className={`relative w-18 h-18 flex flex-col items-center justify-center border-2 cursor-pointer transition-transform active:translate-y-[3px] ${
                                 status === 'completed'
-                                  ? 'bg-[#6B9E5E] border-[#96C78A] text-[#151412] shadow-[0_6px_0_#3E6135] active:shadow-[0_2px_0_#3E6135]'
+                                  ? 'bg-[#6B9E5E] border-[#96C78A] text-[#151412] shadow-[0_5px_0_#3E6135] active:shadow-[0_2px_0_#3E6135]'
                                   : status === 'current'
-                                    ? 'bg-[#D97757] border-[#F5B098] text-[#1C1B18] shadow-[0_6px_0_#8F432A] active:shadow-[0_2px_0_#8F432A]'
-                                    : 'bg-[#262521] border-[#3E3D37] text-[#6B675E] shadow-[0_6px_0_#141310] active:shadow-[0_2px_0_#141310]'
+                                    ? 'bg-[#D97757] border-[#F5B098] text-[#1C1B18] shadow-[0_5px_0_#8F432A] active:shadow-[0_2px_0_#8F432A]'
+                                    : 'bg-[#262521] border-[#3E3D37] text-[#6B675E] shadow-[0_5px_0_#141310] active:shadow-[0_2px_0_#141310]'
                               } ${isSelected ? 'ring-2 ring-offset-2 ring-offset-[#1C1B18] ring-[#E0B15A]' : ''}`}
                               aria-label={`${lesson.title} (${status})`}
                             >
                               {lesson.isBoss ? (
-                                <PixelCrownIcon size={28} />
+                                <PixelCrownIcon size={24} />
                               ) : status === 'completed' ? (
-                                <PixelCheckIcon size={28} />
+                                <PixelCheckIcon size={24} />
                               ) : status === 'current' ? (
-                                <PixelPlayIcon size={26} />
+                                <PixelPlayIcon size={22} />
                               ) : (
-                                <PixelLockIcon size={24} />
+                                <PixelLockIcon size={20} />
                               )}
-
                               <span
-                                className={`mt-1 font-pixel text-[9px] tracking-wider ${
+                                className={`mt-0.5 font-pixel text-[9px] ${
                                   status === 'locked' ? 'text-[#6B675E]' : 'text-[#1C1B18]/85'
                                 }`}
                               >
-                                LVL {lesson.order}
+                                {lesson.order}
                               </span>
                             </button>
 
-                            {/* Pixel Stars Row under Node */}
-                            <div className="mt-2.5 flex items-center gap-1">
+                            <div className="mt-2 flex items-center gap-1">
                               {[1, 2, 3].map((starNum) => (
                                 <PixelStarIcon
                                   key={starNum}
-                                  size={16}
+                                  size={14}
                                   filled={(lessonProg?.stars ?? 0) >= starNum}
                                 />
                               ))}
                             </div>
 
-                            {/* Compact Node Title & Meta */}
-                            <div className="mt-1 text-center max-w-[230px]">
+                            <div className="mt-1 text-center max-w-[240px]">
                               <div
-                                className={`font-pixel text-xs sm:text-sm leading-tight ${
+                                className={`font-pixel text-xs leading-snug ${
                                   status === 'locked' ? 'text-[#7D796F]' : 'text-[#E8E4DC]'
                                 }`}
                               >
                                 {lesson.title}
                               </div>
                               {lessonProg?.completed && (
-                                <div className="mt-0.5 font-mono text-[11px] text-[#8FC082]">
-                                  Best: {lessonProg.bestWpm} WPM · {lessonProg.bestAccuracy}%
+                                <div className="mt-0.5 font-mono text-[10px] text-[#8FC082]">
+                                  {lessonProg.bestWpm} WPM · {lessonProg.bestAccuracy}%
                                 </div>
                               )}
                             </div>
                           </div>
 
-                          {/* Expandable Tactile Lesson Detail & Launch Card */}
+                          {/* Expandable Lesson Card */}
                           <AnimatePresence>
                             {isSelected && (
                               <motion.div
-                                initial={{ opacity: 0, y: -6, scale: 0.97 }}
-                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                                transition={{ duration: 0.15 }}
-                                className="mt-4 w-full max-w-md pixel-card p-4 bg-[#262521] border-[#D97757]"
+                                initial={{ opacity: 0, y: -6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -6 }}
+                                transition={{ duration: 0.14 }}
+                                className="mt-3.5 w-full max-w-md pixel-card p-4 bg-[#262521] border-[#D97757]"
                               >
-                                <div className="flex items-start justify-between gap-3 mb-2">
+                                <div className="flex items-start justify-between gap-2 mb-1.5">
                                   <div>
-                                    <span className="font-pixel text-[10px] text-[#E0B15A] uppercase">
-                                      Lesson {lesson.order} · +{lesson.xpReward} XP · ~{lesson.estimatedMinutes} min
+                                    <span className="font-pixel text-[10px] text-[#E0B15A]">
+                                      {t('LESSON', 'LEKTION')} {lesson.order} · +{lesson.xpReward} XP
                                     </span>
-                                    <h3 className="font-pixel text-base text-[#E8E4DC] mt-0.5">
+                                    <h3 className="font-pixel text-sm sm:text-base text-[#E8E4DC] mt-0.5">
                                       {lesson.title}
                                     </h3>
                                   </div>
-                                  <span
-                                    className={`font-pixel text-[10px] px-2 py-0.5 border ${
-                                      status === 'completed'
-                                        ? 'border-[#6B9E5E] text-[#8FC082] bg-[#6B9E5E]/15'
-                                        : status === 'current'
-                                          ? 'border-[#D97757] text-[#F5B098] bg-[#D97757]/15'
-                                          : 'border-[#3E3D37] text-[#9C978C] bg-[#1C1B18]'
-                                    }`}
-                                  >
-                                    {status.toUpperCase()}
+                                  <span className="font-mono text-[11px] text-[#6E9EC9] shrink-0">
+                                    {lesson.targetWpm} WPM · {lesson.targetAccuracy}%
                                   </span>
                                 </div>
 
-                                <p className="text-xs sm:text-sm text-[#9C978C] mb-3">
-                                  {lesson.subtitle}
-                                </p>
-
-                                {/* Focus Keys + Targets */}
-                                <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#3E3D37]">
-                                  <div className="flex flex-wrap gap-1">
-                                    {lesson.focusKeys.slice(0, 6).map((fk) => (
-                                      <span
-                                        key={fk}
-                                        className="px-2 py-0.5 bg-[#151412] border border-[#3E3D37] font-mono text-xs text-[#E8E4DC]"
-                                      >
-                                        {fk}
-                                      </span>
-                                    ))}
-                                  </div>
-                                  <span className="font-mono text-xs text-[#6E9EC9]">
-                                    Goal: {lesson.targetWpm} WPM · {lesson.targetAccuracy}%
-                                  </span>
-                                </div>
+                                <p className="text-xs text-[#9C978C] mb-3.5">{lesson.subtitle}</p>
 
                                 {status === 'locked' ? (
                                   <div className="flex items-center justify-between gap-2">
                                     <span className="text-xs text-[#9C978C]">
-                                      Complete previous lessons to unlock on the path.
+                                      {t(
+                                        'Finish previous lessons to unlock.',
+                                        'Schliesse vorherige Lektionen ab.'
+                                      )}
                                     </span>
                                     <button
                                       type="button"
                                       onClick={() => onStartLesson(lesson)}
                                       className="pixel-btn pixel-btn-secondary px-3 py-2 text-[11px] shrink-0"
                                     >
-                                      Try Early
+                                      {t('Try Early', 'Vorab testen')}
                                     </button>
                                   </div>
                                 ) : (
@@ -498,37 +432,32 @@ export const LearningPath: React.FC<LearningPathProps> = ({
                                     id={`start-lesson-btn-${lesson.id}`}
                                     type="button"
                                     onClick={() => onStartLesson(lesson)}
-                                    className={`w-full pixel-btn py-2.5 text-xs sm:text-sm ${
+                                    className={`w-full pixel-btn py-2.5 text-xs ${
                                       status === 'completed'
                                         ? 'pixel-btn-sage'
                                         : 'pixel-btn-primary'
                                     }`}
                                   >
-                                    <PixelPlayIcon size={14} />
+                                    <PixelPlayIcon size={13} />
                                     {status === 'completed'
-                                      ? 'Practice Again for 3 Stars'
-                                      : `Start Lesson (+${lesson.xpReward} XP)`}
+                                      ? t('Practice Again', 'Nochmal üben')
+                                      : `${t('Start Lesson', 'Lektion starten')} (+${lesson.xpReward} XP)`}
                                   </button>
                                 )}
                               </motion.div>
                             )}
                           </AnimatePresence>
 
-                          {/* Stepped Pixel Connector between Nodes */}
+                          {/* Subtle Vertical Track Dots */}
                           {!isLastInUnit && (
-                            <div className="my-3 flex flex-col items-center gap-1.5" aria-hidden="true">
+                            <div className="my-2.5 flex flex-col items-center gap-1.5" aria-hidden="true">
                               <span
-                                className={`w-2 h-2 ${
+                                className={`w-1.5 h-1.5 ${
                                   status === 'completed' ? 'bg-[#6B9E5E]' : 'bg-[#3E3D37]'
                                 }`}
                               />
                               <span
-                                className={`w-2 h-2 ${
-                                  status === 'completed' ? 'bg-[#6B9E5E]' : 'bg-[#3E3D37]'
-                                }`}
-                              />
-                              <span
-                                className={`w-2 h-2 ${
+                                className={`w-1.5 h-1.5 ${
                                   status === 'completed' ? 'bg-[#6B9E5E]' : 'bg-[#3E3D37]'
                                 }`}
                               />
@@ -543,35 +472,44 @@ export const LearningPath: React.FC<LearningPathProps> = ({
             })}
           </div>
 
-          {/* RIGHT SIDEBAR: MASCOT COACH, DAILY GOAL, STATS & WEAK KEYS */}
-          <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-22">
-            {/* Mascot Coach Card */}
+          {/* RIGHT SIDEBAR: STREAMLINED COACH, STATS & WEAK KEYS */}
+          <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
             <div className="pixel-card p-4 bg-[#24231E]">
               <div className="flex items-center gap-3 mb-3">
-                <div className="p-1.5 bg-[#151412] border-2 border-[#3E3D37] shrink-0">
-                  <PixelMascot size={46} mood={allCompleted ? 'happy' : 'idle'} />
+                <div className="p-1.5 bg-[#151412] border border-[#3E3D37] shrink-0">
+                  <PixelMascot size={42} mood={allCompleted ? 'happy' : 'idle'} />
                 </div>
                 <div>
-                  <div className="font-pixel text-xs text-[#D97757]">COACH BYTE</div>
+                  <div className="font-pixel text-[11px] text-[#D97757]">COACH BYTE</div>
                   <p className="text-xs text-[#E8E4DC] leading-snug mt-0.5">
                     {allCompleted
-                      ? 'Incredible! Replay any level to chase 3 pixel stars or drill your weak keys.'
+                      ? t(
+                          'Path mastered! Replay any level or drill your weak keys.',
+                          'Pfad gemeistert! Wiederhole ein Level oder trainiere Schwachstellen.'
+                        )
                       : streak > 0
-                        ? `${streak}-day streak alive! Keep your eyes off the keys for steady gains.`
-                        : 'Complete one lesson today to ignite your pixel flame streak!'}
+                        ? t(
+                            `${streak}-day streak active! Keep your eyes on the screen.`,
+                            `${streak}-Tage-Serie aktiv! Behalte den Blick auf dem Bildschirm.`
+                          )
+                        : t(
+                            'Finish one lesson today to start your flame streak.',
+                            'Schliesse heute eine Lektion ab, um deine Serie zu starten.'
+                          )}
                   </p>
                 </div>
               </div>
 
-              {/* Daily Goal Meter */}
               <div className="pixel-well p-3">
                 <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="font-pixel text-[11px] text-[#9C978C]">DAILY GOAL</span>
-                  <span className="font-mono text-[#E0B15A] font-semibold">
+                  <span className="font-pixel text-[10px] text-[#9C978C]">
+                    {t('DAILY GOAL', 'TAGESZIEL')}
+                  </span>
+                  <span className="font-mono text-[#E0B15A] text-xs font-semibold">
                     {state.todayMinutesPracticed.toFixed(1)} / {dailyGoalMin} min
                   </span>
                 </div>
-                <div className="h-3 bg-[#262521] border border-[#3E3D37]">
+                <div className="h-2.5 bg-[#262521] border border-[#3E3D37]">
                   <div
                     className="h-full bg-[#E0B15A] transition-all duration-300"
                     style={{ width: `${dailyPct}%` }}
@@ -580,69 +518,50 @@ export const LearningPath: React.FC<LearningPathProps> = ({
               </div>
             </div>
 
-            {/* Key Performance Snapshot */}
             <div className="pixel-card p-4 bg-[#24231E]">
-              <h2 className="font-pixel text-xs uppercase text-[#9C978C] mb-3">
-                Typing Telemetry
+              <h2 className="font-pixel text-[11px] uppercase text-[#9C978C] mb-3">
+                {t('Stats', 'Statistiken')}
               </h2>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div className="pixel-well p-3">
-                  <div className="text-[11px] text-[#9C978C]">Best WPM</div>
-                  <div className="font-pixel text-xl text-[#D97757] mt-0.5">{bestWpm}</div>
+                  <div className="text-[11px] text-[#9C978C]">{t('Best WPM', 'Beste WPM')}</div>
+                  <div className="font-pixel text-lg text-[#D97757] mt-0.5">{bestWpm}</div>
                 </div>
                 <div className="pixel-well p-3">
-                  <div className="text-[11px] text-[#9C978C]">Avg Accuracy</div>
-                  <div className="font-pixel text-xl text-[#6B9E5E] mt-0.5">
+                  <div className="text-[11px] text-[#9C978C]">{t('Accuracy', 'Genauigkeit')}</div>
+                  <div className="font-pixel text-lg text-[#6B9E5E] mt-0.5">
                     {avgAccuracy > 0 ? `${avgAccuracy}%` : '—'}
-                  </div>
-                </div>
-                <div className="pixel-well p-3">
-                  <div className="text-[11px] text-[#9C978C]">Baseline WPM</div>
-                  <div className="font-pixel text-lg text-[#6E9EC9] mt-0.5">
-                    {profile?.testResult.wpm ?? '—'}
-                  </div>
-                </div>
-                <div className="pixel-well p-3">
-                  <div className="text-[11px] text-[#9C978C]">Sessions</div>
-                  <div className="font-pixel text-lg text-[#E8E4DC] mt-0.5">
-                    {recentSessions.length}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Weak Keys Radar + Instant Custom Drill */}
             <div className="pixel-card p-4 bg-[#24231E]">
-              <div className="flex items-center justify-between gap-2 mb-2.5">
-                <div className="flex items-center gap-2">
-                  <PixelTargetIcon size={18} />
-                  <h2 className="font-pixel text-xs uppercase text-[#E8E4DC]">
-                    Weak-Key Radar
-                  </h2>
-                </div>
-                <span className="font-mono text-[10px] text-[#9C978C]">LIVE</span>
+              <div className="flex items-center gap-2 mb-2.5">
+                <PixelTargetIcon size={16} />
+                <h2 className="font-pixel text-[11px] uppercase text-[#E8E4DC]">
+                  {t('Weak Keys', 'Schwachstellen')}
+                </h2>
               </div>
 
               {topWeakKeys.length > 0 ? (
-                <>
-                  <p className="text-xs text-[#9C978C] mb-3">
-                    Keys with the most typos across your test and lessons:
-                  </p>
-                  <div className="flex flex-wrap gap-1.5 mb-4">
-                    {topWeakKeys.map(([k, count]) => (
-                      <span
-                        key={k}
-                        className="px-2.5 py-1 bg-[#D9534F]/15 border-2 border-[#D9534F]/80 text-[#F2918E] font-mono text-xs font-bold"
-                      >
-                        {formatKeyDisplay(k)}{' '}
-                        <span className="text-[10px] opacity-80">×{count}</span>
-                      </span>
-                    ))}
-                  </div>
-                </>
+                <div className="flex flex-wrap gap-1.5 mb-3.5">
+                  {topWeakKeys.map(([k, count]) => (
+                    <span
+                      key={k}
+                      className="px-2 py-0.5 bg-[#D9534F]/15 border border-[#D9534F]/80 text-[#F2918E] font-mono text-xs font-bold"
+                    >
+                      {formatKeyDisplay(k)}{' '}
+                      <span className="text-[10px] opacity-80">×{count}</span>
+                    </span>
+                  ))}
+                </div>
               ) : (
-                <p className="text-xs text-[#9C978C] mb-4">
-                  No major weak keys logged yet. Run a quick precision drill anytime to stay sharp!
+                <p className="text-xs text-[#9C978C] mb-3.5">
+                  {t(
+                    'No weak keys logged yet. Run a quick drill anytime.',
+                    'Noch keine Schwachstellen erkannt. Starte jederzeit eine Kurzübung.'
+                  )}
                 </p>
               )}
 
@@ -650,29 +569,12 @@ export const LearningPath: React.FC<LearningPathProps> = ({
                 id="quick-weak-drill-btn"
                 type="button"
                 onClick={onStartWeakKeyDrill}
-                className="w-full pixel-btn pixel-btn-blue py-2.5 text-xs"
+                className="w-full pixel-btn pixel-btn-blue py-2 text-xs"
               >
-                <Zap className="w-4 h-4" />
-                Quick Drill Weak Keys
+                <Zap className="w-3.5 h-3.5" />
+                {t('Practice Weak Keys', 'Schwachstellen üben')}
               </button>
             </div>
-
-            {/* Layout Quick Info */}
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="w-full pixel-option p-3.5 flex items-center justify-between text-left"
-            >
-              <div>
-                <div className="font-pixel text-[10px] text-[#9C978C] uppercase">
-                  Active Layout
-                </div>
-                <div className="font-pixel text-sm text-[#E8E4DC] mt-0.5">
-                  {KEYBOARD_LAYOUTS[layout].name}
-                </div>
-              </div>
-              <SlidersHorizontal className="w-4 h-4 text-[#D97757]" />
-            </button>
           </aside>
         </div>
       </main>

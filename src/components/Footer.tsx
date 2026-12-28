@@ -4,7 +4,7 @@ import { pickText, useI18n } from '../utils/i18n';
 import type { LegalPageId } from './LegalModal';
 import { KeyCraftLogo } from './KeyCraftLogo';
 
-export const GITHUB_REPO_URL = 'https://github.com/jbrunner-ch/touch-typing';
+export const GITHUB_REPO_URL = 'https://github.com/swissdev-ch/touch-typing';
 
 interface FooterProps {
   onOpenLegal: (page: LegalPageId) => void;

@@ -67,7 +67,7 @@ export const LegalContent: React.FC<LegalContentProps> = ({ activePage }) => {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-[#6E9EC9] hover:underline font-mono"
             >
-              github.com/jbrunner-ch/touch-typing
+              github.com/swissdev-ch/touch-typing
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           </div>
